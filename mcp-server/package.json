@@ -1,0 +1,10 @@
+{
+  "name": "fantom-journey-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MCP server bridging Roland FANTOM 6 EX Ivory Tower Studio progress (GitHub Gist) to AI coaches",
+  "main": "index.js",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  }
+}
