@@ -12,14 +12,14 @@ const GIST_FILENAME = process.env.FANTOM_GIST_FILENAME || 'fantom-ivory-tower-pr
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || ''
 
 const MODULE_META = {
-  'm1-studio-launch': { num: 1, title: 'FANTOM 6 EX Orientation & Your Master Scene', ts: '0:00 Setup' },
-  'm2-night-hob-ostinato': { num: 2, title: 'Act 1: Klaus Doldinger Night Hob Ostinato', ts: '0:00 – 0:32' },
-  'm3-tr-rec-drums': { num: 3, title: 'Driving Electronic Pulse & Epic Timpani Beats', ts: '0:32 – 1:10' },
-  'm4-acb-bass-filter': { num: 4, title: 'ACB Analog Bass & Live Filter Sweeps', ts: '0:16 – 1:46' },
-  'm5-ivory-chords-layers': { num: 5, title: 'Celestial Choir Swell & Ivory Tower Chords', ts: '1:02 – 1:46' },
-  'm6-soaring-melody': { num: 6, title: 'The Soaring Ivory Tower Brass & Bell Melody', ts: '1:10 – 1:46' },
-  'm7-climax-modulation': { num: 7, title: 'Heroic B-Section Modulation & Radiant G Major Finale', ts: '1:46 – 2:30' },
-  'm8-full-performance': { num: 8, title: 'Full Remix Live Performance: Patterns -> Groups -> Song', ts: '0:00 – 2:30' },
+  'm1-studio-launch': { num: 1, title: 'Set up', ts: '0:00 Setup' },
+  'm2-night-hob-ostinato': { num: 2, title: 'Strings', ts: '0:00 – 0:32' },
+  'm3-tr-rec-drums': { num: 3, title: 'Drums', ts: '0:32 – 1:10' },
+  'm4-acb-bass-filter': { num: 4, title: 'Bass', ts: '0:16 – 1:46' },
+  'm5-ivory-chords-layers': { num: 5, title: 'Chords', ts: '1:02 – 1:46' },
+  'm6-soaring-melody': { num: 6, title: 'Melody', ts: '1:10 – 1:46' },
+  'm7-climax-modulation': { num: 7, title: 'Finale', ts: '1:46 – 2:30' },
+  'm8-full-performance': { num: 8, title: 'Whole song', ts: '0:00 – 2:30' },
 }
 
 async function resolveToken() {
@@ -111,7 +111,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
         properties: {
           moduleId: { type: 'string', description: 'Target module ID (or "all", or omit for current module)' },
           text: { type: 'string', description: 'Coaching note or answer text to display in the web app' },
-          author: { type: 'string', description: 'Optional author label (defaults to Antigravity Synth Coach)' },
+          author: { type: 'string', description: 'Optional author label (defaults to Coach)' },
           gistId: { type: 'string', description: 'Optional Gist ID override' },
         },
         required: ['text'],
@@ -174,6 +174,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                 currentModule: {
                   moduleId: curId,
                   ...curMeta,
+                  page: state.currentPage ?? null,
+                  pagesDone: curMod.donePages || [],
                   mastery: curMod.mastery || 'new',
                   completedCheckpoints: curMod.completedCheckpoints || [],
                   completedDrills: curMod.completedDrills || [],
@@ -221,7 +223,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
       const note = {
         id: `coach-${Date.now()}`,
         moduleId: targetId,
-        author: args.author || 'Antigravity Synth Coach',
+        author: args.author || 'Coach',
         createdAt: new Date().toISOString(),
         text: String(args.text),
       }

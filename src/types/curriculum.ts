@@ -1,93 +1,93 @@
 export type MasteryLevel = 'new' | 'practicing' | 'solid'
+export type SynthPreset = 'strings' | 'bass' | 'brass' | 'choir' | 'bell' | 'piano'
 
 export interface DrillStep {
   id: string
-  label: string // e.g. "Cm (C Minor)" or "G5 -> C6"
-  sublabel?: string // e.g. "Left hand: C2 | Right hand: C4-Eb4-G4"
-  midiNotes: number[] // Required MIDI notes (e.g. [60, 63, 67])
-  leftHandNotes?: number[]
-  rightHandNotes?: number[]
-  fingering?: Record<number, string> // midiNote -> finger label e.g. "1", "3", "5"
-  beats: number // Duration in beats
-  fantomDisplayCode: string // <= 6 ASCII chars for FANTOM Beat/Bar display (e.g. "C MIN", "G->C")
-  chordHint?: string
+  /** What is shown huge on screen: "Cm", "B♭", "G". */
+  name: string
+  notes: number[]
+  /** Notes played by the left hand. Everything else is right hand. */
+  left?: number[]
+  /** MIDI note to finger number. */
+  fingers?: Record<number, number>
+  beats: number
+  /** One short line. Read at a glance, so keep it under about ten words. */
+  hint?: string
 }
 
-export interface PracticeDrill {
+export interface Drill {
   id: string
   title: string
-  subtitle: string
   bpm: number
-  synthPreset: 'strings' | 'bass' | 'brass' | 'choir' | 'bell' | 'piano'
-  mode: 'chords' | 'melody' | 'bass'
+  sound: SynthPreset
+  /** Spell black keys as sharps instead of flats. */
+  sharps?: boolean
   steps: DrillStep[]
-  tip: string
+  /** Checkpoint this drill completes. */
+  check?: string
 }
 
-export interface TrRecRow {
-  instrument: string
-  color: string
-  midiDrumNote: number // GM drum note for Web Audio preview
-  steps: number[] // 1-indexed 1..16
-  accentSteps?: number[]
-}
-
-export interface TrRecPattern {
-  title: string
-  bpm: number
-  description: string
-  rows: TrRecRow[]
-}
-
-export interface FantomStep {
+/**
+ * One job on the FANTOM. In `actions`, [NAME] is a control on the panel and
+ * <Name> is something to touch on its screen.
+ */
+export interface SetupStep {
   id: string
   title: string
-  buttonPath: string[] // e.g. ["SCENE", "ZONE VIEW", "Zone 1", "TYPE -> ACB"]
-  detail: string
-  whyItMatters?: string
+  actions: string[]
+  note?: string
+  check?: string
 }
 
-export interface ZoneRecipe {
+export interface BeatRow {
+  name: string
+  key: string
+  note: number
+  steps: number[]
+  accents: number[]
+}
+
+export interface Beat {
+  id: string
+  title: string
+  bpm: number
+  rows: BeatRow[]
+  check?: string
+}
+
+export interface ZonePlan {
   zone: number
   name: string
-  engine: 'ACB' | 'ZEN-Core' | 'V-Piano' | 'SuperNATURAL' | 'n/zyme' | 'Rhythm'
-  patchIdea: string
-  keyRange: string
-  knobTip: string
-  color: string
-  fantomColorIndex: number // Ableton/FANTOM DAW CTRL color index
+  sound: string
+  hand: 'left' | 'right' | 'none'
 }
 
-export interface ModuleSection {
+export type PageSpec =
+  | { kind: 'listen' }
+  | { kind: 'setup'; step: SetupStep }
+  | { kind: 'zones' }
+  | { kind: 'beat'; beat: Beat }
+  | { kind: 'play'; drill: Drill }
+  | { kind: 'wrap' }
+
+export type Page = PageSpec & { id: string; title: string; check?: string }
+
+export interface Lesson {
   id: string
   number: number
-  shortCode: string // <= 8 chars for FANTOM DAW CTRL Scene row (e.g. "1.SETUP")
-  title: string
-  subtitle: string
-  songAct: 'Orientation' | 'Act 1: Night Hob' | 'Bridge: Swell' | 'Act 2: Ivory Tower' | 'Full Remix'
-  timestampLabel: string // e.g. "1:10 – 1:46"
-  youtubeStartSeconds: number
-  keySignature: string
+  name: string
+  /** Up to 8 characters, shown on the FANTOM's own screen. */
+  code: string
+  /** Where this part is heard in the song, in seconds. */
+  from: number
+  to: number
+  inSong: boolean
+  ink: 'left' | 'right' | 'both'
   bpm: number
-  accentColor: 'amber' | 'cyan' | 'emerald' | 'rose' | 'violet' | 'sky'
-  fantomTrackHighlight: number // 0..5 column to highlight on FANTOM DAW CTRL screen
-  fantomPadColor: number // FANTOM RGB pad color code
-  goal: string
-  plainEnglishTheory: {
-    heading: string
-    body: string
-    takeaway: string
-  }
-  fantomSkills: string[]
-  fantomWalkthrough: FantomStep[]
-  zoneRecipes?: ZoneRecipe[]
-  drills: PracticeDrill[]
-  trRecPattern?: TrRecPattern
-  splitPointMidi?: number // e.g., 60 (C4) if this lesson uses a LH/RH split
-  checkpointChecklist: {
-    id: string
-    text: string
-  }[]
+  intro: string
+  listenFor: string
+  pages: Page[]
+  checkpoints: { id: string; text: string }[]
 }
 
 export interface CoachNote {
@@ -102,10 +102,13 @@ export interface ModuleProgress {
   mastery: MasteryLevel
   completedCheckpoints: string[]
   completedDrills: string[]
+  donePages?: string[]
+  lastPage?: string
   notes: string
   aiQuestions: string
   practiceMinutes: number
   lastPracticedAt?: string
+  editedAt?: string
 }
 
 export interface JourneyState {
@@ -113,6 +116,8 @@ export interface JourneyState {
   songTitle: string
   synthModel: string
   currentModuleId: string
+  /** The exact page, so the coach can see where you are. */
+  currentPage?: { id: string; title: string; number: number; of: number }
   updatedAt: string
   modules: Record<string, ModuleProgress>
   coachNotes: CoachNote[]

@@ -1,24 +1,32 @@
-# Roland FANTOM 6 EX × The Ivory Tower — Interactive Synth Studio
+# The Ivory Tower, one part at a time
 
-An interactive, layer-by-layer synth curriculum designed for practicing **Luke P Cunningham's Tribute Remix of *The Ivory Tower*** (*The NeverEnding Story*, 1984 — Klaus Doldinger & Giorgio Moroder) right alongside a **Roland FANTOM 6 EX** workstation.
+A practice companion for learning Luke P Cunningham's tribute remix of *The Ivory Tower* on a Roland FANTOM 6 EX.
+It is made to be read at a glance from the piano bench: one job per page, very large type, and a piano that turns its own pages.
 
-## Features
-- **8-Module Guided Curriculum**: Progresses from FANTOM 6 EX orientation (Scenes & Zones) → Klaus Doldinger's *Night Hob* staccato ostinato → TR-REC 16-step drum sequencing → EX-exclusive ACB analog bass & filter sweeps → layered Strings/Choir chords & keyboard splits → soaring Brass/Bell melody → heroic Eb/Db/G Major climax → full live Pattern → Group → Song performance.
-- **Direct Browser ↔ FANTOM 6 EX Web MIDI + DAW CTRL Engine**:
-  - Talks directly to both `FANTOM-6 7 8` and `FANTOM-6 7 8 DAW CTRL` via Chrome/Edge Web MIDI (`sysex: true`).
-  - Drives the **FANTOM 6 EX's built-in color touchscreen** (6 layer columns, 8 module rows, 6×8 progress grid, live chord & BPM readout) and **16 physical RGB pads**.
-  - Supports **Web MIDI Wait Mode** on the 61-key bed (flashes your FANTOM pads green and advances when you nail a chord or note!).
-  - Includes a **Hardware Lab** to test custom screen text, pad colors, live Cutoff/Resonance CCs, and raw bidirectional MIDI frames.
-- **Glanceable Music Stand UI + Built-In 80s Web Audio Synth**: 50% / 75% / 100% speed drills, interactive 61-key keyboard with beginner fingerings, TR-REC 16-step drum preview, and distraction-free Music Stand zoom mode.
-- **Private GitHub Gist Cloud Sync + AI Coach MCP Server**: Stores progress, mastery, practice notes, and open AI questions in a private GitHub Gist (token stays strictly in your browser's `localStorage`), paired with `mcp-server/` so your AI coach can read your live spot and post coaching replies right back into your lesson cards.
+Live: https://ericrius1.github.io/fantom-ivory-tower-studio/
 
-## Local Development
+## How it works
+
+- **Song map.** The home page is the song's timeline. Each part is a bar that fills in as you learn it. Red is the left hand, green is the right.
+- **Lessons.** Each one runs: listen, set up the sound, play, then say how it felt.
+- **Playing.** The page shows the chord, the fingers and what comes next, and waits until you play it. *Hear it* plays it for you. *Play along* counts you in and scores your timing.
+- **Hands stay on the piano.** Over Web MIDI (Chrome or Edge), the top key goes to the next page and the B below it goes back. In DAW CTRL mode the FANTOM's screen shows the current chord and progress, and the pads work as a remote.
+- **Progress.** Saved in the browser. Add a GitHub token with the `gist` scope in Settings to sync it to a private gist.
+
+## Develop
+
 ```bash
 npm install
 npm run dev
+npm run build
 ```
 
-## MCP Server Setup
+Lessons live in `src/data/curriculum.ts`. The site is the contents of `dist/` on the `gh-pages` branch.
+
+## Coach (MCP server)
+
+`mcp-server/` lets an AI assistant read the synced progress and leave notes in the lessons.
+
 ```bash
 cd mcp-server
 npm install

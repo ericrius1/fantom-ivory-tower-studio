@@ -3,7 +3,7 @@
  * Lets the user hear every chord, melody, ostinato, and TR-REC beat directly in-browser.
  */
 
-export type SynthPreset = 'strings' | 'bass' | 'brass' | 'choir' | 'bell' | 'piano'
+import type { SynthPreset } from '../types/curriculum'
 
 class SynthAudioEngine {
   private ctx: AudioContext | null = null
@@ -228,11 +228,6 @@ class SynthAudioEngine {
       osc.start(now)
       osc.stop(now + 0.48)
     }
-  }
-
-  playSuccessChime() {
-    this.playNote(72, 'bell', 0.18, 0.5)
-    window.setTimeout(() => this.playNote(79, 'bell', 0.35, 0.55), 90)
   }
 }
 

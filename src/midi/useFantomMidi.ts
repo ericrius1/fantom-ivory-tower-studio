@@ -60,6 +60,12 @@ export interface ScreenSnapshot {
   metronomeLit: boolean
 }
 
+export interface NoteEvent {
+  type: 'on' | 'off'
+  note: number
+  velocity: number
+}
+
 export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => void) {
   const [supported] = useState<boolean>(
     () => typeof navigator !== 'undefined' && typeof navigator.requestMIDIAccess === 'function',
@@ -87,8 +93,18 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
   const activeNotesSetRef = useRef<Set<number>>(new Set())
   const lastSnapshotRef = useRef<ScreenSnapshot | null>(null)
   const logIdRef = useRef(1)
+  const noteListenersRef = useRef(new Set<(e: NoteEvent) => void>())
+  const portKeyRef = useRef('')
   const onActionRef = useRef(onRemoteAction)
   onActionRef.current = onRemoteAction
+
+  /** Every key press and release as it happens. State alone would miss quick taps. */
+  const onNote = useCallback((fn: (e: NoteEvent) => void) => {
+    noteListenersRef.current.add(fn)
+    return () => {
+      noteListenersRef.current.delete(fn)
+    }
+  }, [])
 
   const appendLog = useCallback(
     (port: MidiLogEntry['port'], direction: MidiLogEntry['direction'], summary: string, data?: Iterable<number>) => {
@@ -208,11 +224,9 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
     [sendDaw],
   )
 
+  /** Temporary pad colours. Call restorePads to go back to the remote layout. */
   const setAllPadsColor = useCallback(
     (colors: number[]) => {
-      if (lastSnapshotRef.current) {
-        lastSnapshotRef.current = { ...lastSnapshotRef.current, pads: [...colors] }
-      }
       for (let i = 0; i < 16; i++) {
         sendDaw(buildPadColorNote(i, colors[i] ?? 0))
       }
@@ -220,18 +234,19 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
     [sendDaw],
   )
 
-  const flashPadsFeedback = useCallback(
-    (colorCode: number, text?: string, durationMs = 420) => {
-      const prevPads = lastSnapshotRef.current?.pads ? [...lastSnapshotRef.current.pads] : Array(16).fill(0)
-      const prevText = lastSnapshotRef.current?.beatText ?? 'IVORY'
+  const restorePads = useCallback(() => {
+    const pads = lastSnapshotRef.current?.pads ?? []
+    for (let i = 0; i < 16; i++) sendDaw(buildPadColorNote(i, pads[i] ?? 0))
+  }, [sendDaw])
+
+  const flashTimerRef = useRef<number | null>(null)
+  const flashPads = useCallback(
+    (colorCode: number, durationMs = 260) => {
+      if (flashTimerRef.current) window.clearTimeout(flashTimerRef.current)
       for (let i = 0; i < 16; i++) sendDaw(buildPadColorNote(i, colorCode))
-      if (text) sendDaw(buildBeatDisplaySysex(text))
-      window.setTimeout(() => {
-        for (let i = 0; i < 16; i++) sendDaw(buildPadColorNote(i, prevPads[i] ?? 0))
-        if (text) sendDaw(buildBeatDisplaySysex(prevText))
-      }, durationMs)
+      flashTimerRef.current = window.setTimeout(restorePads, durationMs)
     },
-    [sendDaw],
+    [restorePads, sendDaw],
   )
 
   const runRainbowWave = useCallback(() => {
@@ -309,6 +324,14 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
       const findDaw = <T extends MIDIPort>(list: T[]) =>
         list.find((p) => (p.name || '').toUpperCase().includes('DAW CTRL'))
 
+      // Opening a port fires statechange too. Skip it unless a device came or went,
+      // otherwise every open would restart the DAW CTRL handshake.
+      const key = [...inputs, ...outputs].map((p) => `${p.type}:${p.id}:${p.state}`).join('|')
+      if (key === portKeyRef.current) return
+      portKeyRef.current = key
+      activeNotesSetRef.current.clear()
+      setActiveNotes([])
+
       const mIn = findMain(inputs) || null
       const mOut = findMain(outputs) || null
       const dIn = findDaw(inputs) || null
@@ -335,9 +358,11 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
             activeNotesSetRef.current.add(data[1])
             setActiveNotes(Array.from(activeNotesSetRef.current).sort((a, b) => a - b))
             setLastVelocity(data[2])
+            noteListenersRef.current.forEach((fn) => fn({ type: 'on', note: data[1], velocity: data[2] }))
           } else if (status === 0x80 || (status === 0x90 && data[2] === 0)) {
             activeNotesSetRef.current.delete(data[1])
             setActiveNotes(Array.from(activeNotesSetRef.current).sort((a, b) => a - b))
+            noteListenersRef.current.forEach((fn) => fn({ type: 'off', note: data[1], velocity: 0 }))
           } else if (status === 0xb0 && data[1] === 64) {
             setSustainDown(data[2] >= 64)
           } else if (status === 0xb0) {
@@ -405,14 +430,18 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
         }, 280)
       }
 
-      setConnected(Boolean(mIn || mOut || dIn || dOut))
+      const found = Boolean(mIn || dIn)
+      setConnected(found)
+      if (!found) setDawSynced(false)
+      setError(found ? null : 'No FANTOM found. Check that it’s on and the USB cable is in.')
     },
     [appendLog, pushFullScreen, sendDaw],
   )
 
   const connect = useCallback(async () => {
+    portKeyRef.current = ''
     if (!supported) {
-      setError('Web MIDI is not supported in this browser. Open this page in Chrome or Edge!')
+      setError('This browser can’t talk to the piano. Open the page in Chrome or Edge.')
       return
     }
     setError(null)
@@ -425,12 +454,22 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
       access.onstatechange = () => {
         attachPorts(access)
       }
-    } catch (e) {
+    } catch {
       setError(
-        `Could not open MIDI + SysEx: ${(e as Error).message}. In Chrome/Edge, click the site settings icon and allow MIDI SysEx.`,
+        'The browser blocked MIDI. Allow it from the icon beside the address, then try again.',
       )
     }
   }, [appendLog, attachPorts, supported])
+
+  // Permission lasts between visits, so later visits connect without a click.
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: 'midi', sysex: true } as unknown as PermissionDescriptor)
+      .then((p) => {
+        if (p.state === 'granted') void connect()
+      })
+      .catch(() => {})
+  }, [connect])
 
   const reconnectDawCtrl = useCallback(() => {
     if (!dawOutRef.current) return
@@ -466,7 +505,9 @@ export function useFantomMidi(onRemoteAction?: (action: FantomRemoteAction) => v
     setTempoDisplay,
     setSinglePadColor,
     setAllPadsColor,
-    flashPadsFeedback,
+    flashPads,
+    restorePads,
+    onNote,
     runRainbowWave,
     setTransportLeds,
     sendFantomCutoff,

@@ -1,66 +1,45 @@
-import { CURRICULUM_MODULES, SONG_METADATA } from '../data/curriculum'
-import type { GistSyncConfig, JourneyState, ModuleProgress } from '../types/curriculum'
+import { LESSONS, SONG } from '../data/curriculum'
+import type { CoachNote, GistSyncConfig, JourneyState, ModuleProgress, Page } from '../types/curriculum'
 
 const STATE_KEY = 'fantom_ivory_tower_journey_v1'
 const GIST_CFG_KEY = 'fantom_ivory_tower_gist_cfg_v1'
-
 export const DEFAULT_GIST_FILENAME = 'fantom-ivory-tower-progress.json'
-// Updated once private Gist is created for the user's account
-export const DEFAULT_GIST_ID = ''
 
-export function createInitialModuleProgress(): ModuleProgress {
-  return {
-    mastery: 'new',
-    completedCheckpoints: [],
-    completedDrills: [],
-    notes: '',
-    aiQuestions: '',
-    practiceMinutes: 0,
-  }
-}
+export const emptyProgress = (): ModuleProgress => ({
+  mastery: 'new',
+  completedCheckpoints: [],
+  completedDrills: [],
+  donePages: [],
+  notes: '',
+  aiQuestions: '',
+  practiceMinutes: 0,
+})
 
-export function createInitialJourneyState(): JourneyState {
-  const modules: Record<string, ModuleProgress> = {}
-  for (const mod of CURRICULUM_MODULES) {
-    modules[mod.id] = createInitialModuleProgress()
-  }
-  return {
-    version: 1,
-    songTitle: SONG_METADATA.title,
-    synthModel: SONG_METADATA.synthModel,
-    currentModuleId: CURRICULUM_MODULES[0].id,
-    updatedAt: new Date().toISOString(),
-    modules,
-    coachNotes: [
-      {
-        id: 'welcome-coach',
-        moduleId: CURRICULUM_MODULES[0].id,
-        author: 'Antigravity Synth Coach',
-        createdAt: new Date().toISOString(),
-        text: 'Welcome to your FANTOM 6 EX × Ivory Tower Studio! Start by clicking "Connect FANTOM" at the top right, tap [DAW CTRL] on your synth, and try the 5-note C Minor warmup in Wait Mode. Drop any questions in the Notes panel and ask me in chat anytime!',
-      },
-    ],
-    totalPracticeMinutes: 0,
-  }
+const emptyJourney = (): JourneyState => ({
+  version: 1,
+  songTitle: SONG.title,
+  synthModel: SONG.synth,
+  currentModuleId: LESSONS[0].id,
+  // Older than anything saved, so a new device never outranks real progress.
+  updatedAt: new Date(0).toISOString(),
+  modules: Object.fromEntries(LESSONS.map((l) => [l.id, emptyProgress()])),
+  coachNotes: [],
+  totalPracticeMinutes: 0,
+})
+
+function normalise(raw: Partial<JourneyState>): JourneyState {
+  const base = emptyJourney()
+  const modules = { ...base.modules }
+  for (const [id, m] of Object.entries(raw.modules ?? {})) modules[id] = { ...emptyProgress(), ...m }
+  return { ...base, ...raw, modules, coachNotes: Array.isArray(raw.coachNotes) ? raw.coachNotes : [] }
 }
 
 export function loadLocalJourney(): JourneyState {
   try {
     const raw = localStorage.getItem(STATE_KEY)
-    if (!raw) return createInitialJourneyState()
-    const parsed = JSON.parse(raw) as JourneyState
-    const base = createInitialJourneyState()
-    return {
-      ...base,
-      ...parsed,
-      modules: {
-        ...base.modules,
-        ...(parsed.modules || {}),
-      },
-      coachNotes: Array.isArray(parsed.coachNotes) ? parsed.coachNotes : base.coachNotes,
-    }
+    return raw ? normalise(JSON.parse(raw)) : emptyJourney()
   } catch {
-    return createInitialJourneyState()
+    return emptyJourney()
   }
 }
 
@@ -68,154 +47,136 @@ export function saveLocalJourney(state: JourneyState) {
   try {
     localStorage.setItem(STATE_KEY, JSON.stringify(state))
   } catch {
-    // ignore quota errors
+    // Storage is full or blocked. Practice still works for this visit.
+  }
+}
+
+export const parseJourney = (text: string): JourneyState => {
+  const raw = JSON.parse(text)
+  if (!raw || typeof raw !== 'object' || typeof raw.modules !== 'object') throw new Error('That isn’t a progress file.')
+  return normalise(raw)
+}
+
+export const isPageDone = (m: ModuleProgress | undefined, page: Page) =>
+  Boolean(m && (m.donePages?.includes(page.id) || m.completedDrills.includes(page.id)))
+
+const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
+const time = (iso?: string) => Date.parse(iso ?? '') || 0
+
+function mergeModule(a: ModuleProgress, b: ModuleProgress): ModuleProgress {
+  // Notes come from whichever side was edited last. With no edit time on either
+  // side, keep the one that has something in it.
+  const newer = time(a.editedAt) >= time(b.editedAt) ? a : b
+  const older = newer === a ? b : a
+  const text = (k: 'notes' | 'aiQuestions') => (newer.editedAt ? newer[k] : newer[k] || older[k])
+  const rank = { new: 0, practicing: 1, solid: 2 }
+  return {
+    ...older,
+    ...newer,
+    notes: text('notes'),
+    aiQuestions: text('aiQuestions'),
+    mastery: newer.editedAt || rank[newer.mastery] >= rank[older.mastery] ? newer.mastery : older.mastery,
+    completedCheckpoints: union(a.completedCheckpoints, b.completedCheckpoints),
+    completedDrills: union(a.completedDrills, b.completedDrills),
+    donePages: union(a.donePages, b.donePages),
+    practiceMinutes: Math.max(a.practiceMinutes, b.practiceMinutes),
+  }
+}
+
+/** Combine two copies without losing work from either. */
+export function mergeJourney(a: JourneyState, b: JourneyState): JourneyState {
+  const newer = time(a.updatedAt) >= time(b.updatedAt) ? a : b
+  const older = newer === a ? b : a
+  const modules: JourneyState['modules'] = {}
+  for (const id of union(Object.keys(a.modules), Object.keys(b.modules))) {
+    modules[id] = mergeModule(a.modules[id] ?? emptyProgress(), b.modules[id] ?? emptyProgress())
+  }
+  const notes = new Map<string, CoachNote>()
+  for (const n of [...a.coachNotes, ...b.coachNotes]) notes.set(n.id, n)
+  return {
+    ...older,
+    ...newer,
+    modules,
+    coachNotes: [...notes.values()].sort((x, y) => time(y.createdAt) - time(x.createdAt)),
+    totalPracticeMinutes: Math.max(a.totalPracticeMinutes || 0, b.totalPracticeMinutes || 0),
   }
 }
 
 export function loadGistConfig(): GistSyncConfig {
+  let saved: Partial<GistSyncConfig> = {}
   try {
-    const raw = localStorage.getItem(GIST_CFG_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<GistSyncConfig>
-      return {
-        gistId: parsed.gistId ?? DEFAULT_GIST_ID,
-        token: parsed.token ?? '',
-        filename: parsed.filename ?? DEFAULT_GIST_FILENAME,
-        autoSync: parsed.autoSync ?? true,
-        lastSyncedAt: parsed.lastSyncedAt,
-      }
-    }
+    saved = JSON.parse(localStorage.getItem(GIST_CFG_KEY) ?? '{}')
   } catch {
-    // ignore
+    // Unreadable settings are treated as no settings.
   }
-  return {
-    gistId: DEFAULT_GIST_ID,
-    token: '',
-    filename: DEFAULT_GIST_FILENAME,
-    autoSync: true,
+  const cfg = { gistId: '', token: '', filename: DEFAULT_GIST_FILENAME, autoSync: true, ...saved }
+  const fromUrl = new URLSearchParams(window.location.search).get('gist')
+  if (fromUrl && !cfg.gistId) {
+    cfg.gistId = fromUrl
+    saveGistConfig(cfg)
   }
+  return cfg
 }
 
 export function saveGistConfig(cfg: GistSyncConfig) {
   try {
     localStorage.setItem(GIST_CFG_KEY, JSON.stringify(cfg))
   } catch {
-    // ignore
+    // See saveLocalJourney.
   }
 }
 
-export async function pullJourneyFromGist(cfg: GistSyncConfig): Promise<JourneyState> {
-  if (!cfg.gistId.trim()) throw new Error('Missing GitHub Gist ID')
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-  }
-  if (cfg.token.trim()) {
-    headers.Authorization = `Bearer ${cfg.token.trim()}`
-  }
-  const res = await fetch(`https://api.github.com/gists/${cfg.gistId.trim()}`, { headers })
-  if (!res.ok) {
-    throw new Error(`GitHub Gist fetch failed (${res.status}): ${await res.text()}`)
-  }
-  const data = (await res.json()) as {
-    files?: Record<string, { content?: string }>
-  }
-  const file = data.files?.[cfg.filename] || Object.values(data.files || {})[0]
-  if (!file?.content) {
-    throw new Error(`File "${cfg.filename}" not found in Gist ${cfg.gistId}`)
-  }
-  const parsed = JSON.parse(file.content) as JourneyState
-  const base = createInitialJourneyState()
-  return {
-    ...base,
-    ...parsed,
-    modules: { ...base.modules, ...(parsed.modules || {}) },
-    coachNotes: Array.isArray(parsed.coachNotes) ? parsed.coachNotes : base.coachNotes,
-  }
-}
-
-export async function pushJourneyToGist(cfg: GistSyncConfig, state: JourneyState): Promise<void> {
-  if (!cfg.gistId.trim()) throw new Error('Missing GitHub Gist ID')
-  if (!cfg.token.trim()) throw new Error('Missing GitHub Personal Access Token (gist scope)')
-  const res = await fetch(`https://api.github.com/gists/${cfg.gistId.trim()}`, {
-    method: 'PATCH',
+async function github(path: string, token: string, init: RequestInit = {}) {
+  const res = await fetch(`https://api.github.com/${path}`, {
+    ...init,
+    cache: 'no-store',
     headers: {
       Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${cfg.token.trim()}`,
-      'Content-Type': 'application/json',
+      ...(token.trim() ? { Authorization: `Bearer ${token.trim()}` } : {}),
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: JSON.stringify({
-      files: {
-        [cfg.filename || DEFAULT_GIST_FILENAME]: {
-          content: JSON.stringify(state, null, 2),
-        },
-      },
-    }),
   })
-  if (!res.ok) {
-    throw new Error(`GitHub Gist push failed (${res.status}): ${await res.text()}`)
-  }
+  if (res.status === 401) throw new Error('GitHub didn’t accept the token.')
+  if (res.status === 403 || res.status === 429) throw new Error('GitHub refused the request. The token may lack the gist scope, or it’s busy.')
+  if (res.status === 404) throw new Error('GitHub can’t find that gist.')
+  if (!res.ok) throw new Error(`GitHub returned an error (${res.status}).`)
+  return res.json()
 }
 
-export async function createNewPrivateGist(token: string, state: JourneyState): Promise<string> {
-  if (!token.trim()) throw new Error('Provide a GitHub token with "gist" scope first')
-  const res = await fetch('https://api.github.com/gists', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token.trim()}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      description: 'Roland FANTOM 6 EX × The Ivory Tower — Personal Practice Journey & Notes',
-      public: false,
-      files: {
-        [DEFAULT_GIST_FILENAME]: {
-          content: JSON.stringify(state, null, 2),
-        },
-      },
-    }),
-  })
-  if (!res.ok) {
-    throw new Error(`Create Gist failed (${res.status}): ${await res.text()}`)
-  }
-  const data = (await res.json()) as { id: string }
+export async function pullJourney(cfg: GistSyncConfig): Promise<JourneyState> {
+  const data = (await github(`gists/${cfg.gistId.trim()}`, cfg.token)) as { files?: Record<string, { content?: string }> }
+  const file = data.files?.[cfg.filename] ?? Object.values(data.files ?? {})[0]
+  if (!file?.content) throw new Error('That gist has no progress file in it.')
+  return parseJourney(file.content)
+}
+
+const fileBody = (cfg: GistSyncConfig, state: JourneyState) => ({
+  files: { [cfg.filename || DEFAULT_GIST_FILENAME]: { content: JSON.stringify(state, null, 2) } },
+})
+
+export const pushJourney = (cfg: GistSyncConfig, state: JourneyState) =>
+  github(`gists/${cfg.gistId.trim()}`, cfg.token, { method: 'PATCH', body: JSON.stringify(fileBody(cfg, state)) })
+
+export async function createGist(cfg: GistSyncConfig, state: JourneyState): Promise<string> {
+  const body = { description: 'Ivory Tower practice progress', public: false, ...fileBody(cfg, state) }
+  const data = (await github('gists', cfg.token, { method: 'POST', body: JSON.stringify(body) })) as { id: string }
   return data.id
 }
 
-export function buildAiContextSnapshot(state: JourneyState, currentModuleId: string): string {
-  const mod = CURRICULUM_MODULES.find((m) => m.id === currentModuleId) || CURRICULUM_MODULES[0]
-  const mp = state.modules[mod.id] || createInitialModuleProgress()
-  const totalCheckpoints = CURRICULUM_MODULES.reduce((acc, m) => acc + m.checkpointChecklist.length, 0)
-  const doneCheckpoints = CURRICULUM_MODULES.reduce(
-    (acc, m) => acc + (state.modules[m.id]?.completedCheckpoints.length || 0),
-    0,
-  )
-
+export function buildAiContext(state: JourneyState, lessonId: string, page?: Page): string {
+  const lesson = LESSONS.find((l) => l.id === lessonId) ?? LESSONS[0]
+  const m = state.modules[lesson.id] ?? emptyProgress()
+  const tick = (id: string) => (m.completedCheckpoints.includes(id) ? 'x' : ' ')
   const lines = [
-    `### FANTOM 6 EX × The Ivory Tower — Current Practice Context`,
-    `- **Current Module:** Module ${mod.number}: ${mod.title} (${mod.timestampLabel}, ${mod.keySignature}, ${mod.bpm} BPM)`,
-    `- **Module Mastery:** ${mp.mastery.toUpperCase()} | Checkpoints: ${mp.completedCheckpoints.length}/${mod.checkpointChecklist.length} | Drills: ${mp.completedDrills.length}/${mod.drills.length}`,
-    `- **Overall Journey:** ${doneCheckpoints}/${totalCheckpoints} checkpoints done | ${state.totalPracticeMinutes} min logged`,
-    `- **URL:** ${window.location.href}`,
+    `I'm learning ${SONG.title} by ${SONG.artist} on a ${SONG.synth}.`,
+    `Lesson ${lesson.number} of ${LESSONS.length}: ${lesson.name}${page ? `, on "${page.title}" (${lesson.pages.indexOf(page) + 1} of ${lesson.pages.length})` : ''}`,
+    `Practised for ${state.totalPracticeMinutes} minutes in total.`,
     '',
-    `**Completed in this module:**`,
-    ...(mp.completedCheckpoints.length
-      ? mod.checkpointChecklist
-          .filter((c) => mp.completedCheckpoints.includes(c.id))
-          .map((c) => `- [x] ${c.text}`)
-      : ['- (none yet)']),
-    '',
-    `**Still to do in this module:**`,
-    ...(mod.checkpointChecklist
-      .filter((c) => !mp.completedCheckpoints.includes(c.id))
-      .map((c) => `- [ ] ${c.text}`)),
+    ...lesson.checkpoints.map((c) => `- [${tick(c.id)}] ${c.text}`),
   ]
-
-  if (mp.notes.trim()) {
-    lines.push('', `**My Practice Notes:**`, mp.notes.trim())
-  }
-  if (mp.aiQuestions.trim()) {
-    lines.push('', `**My Questions for You:**`, mp.aiQuestions.trim())
-  }
+  if (page?.kind === 'setup') lines.push('', 'The step in front of me:', ...page.step.actions.map((a, i) => `${i + 1}. ${a}`))
+  if (page?.kind === 'play') lines.push('', `The notes in front of me: ${page.drill.steps.map((x) => x.name).join(', ')}`)
+  if (m.notes.trim()) lines.push('', 'My notes:', m.notes.trim())
+  if (m.aiQuestions.trim()) lines.push('', 'My question:', m.aiQuestions.trim())
   return lines.join('\n')
 }
