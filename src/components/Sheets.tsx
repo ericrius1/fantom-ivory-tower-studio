@@ -87,7 +87,7 @@ export function NotesSheet({
   )
 }
 
-const PAD_MAP = ['1 to 8: open a lesson', '9: hear it', '10: play along', '11: slower', '12: faster', '13: back', '14: next', '15: song map', '16: refresh the FANTOM’s screen']
+const PAD_MAP = ['1 to 8: open a lesson', '9: hear it', '10: play along', '11: slower', '12: faster', '13: back', '14: next', '15: song map', '16: dive deeper']
 
 function Choice<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (

@@ -49,6 +49,7 @@ export function BeatPage({ beat, midi, settings, set, commands, nav, readout }: 
       hear: () => setPlaying((p) => !p),
       along: () => setPlaying((p) => !p),
       speed: (d) => set({ speed: stepSpeed(settings.speed, d) }),
+      quiet: () => setPlaying(false),
     }
     return () => {
       commands.current = {}

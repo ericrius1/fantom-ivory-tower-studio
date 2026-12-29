@@ -1,4 +1,5 @@
 import { LESSONS, SONG } from '../data/curriculum'
+import { diveFor } from '../data/dives'
 import type { CoachNote, GistSyncConfig, JourneyState, ModuleProgress, Page } from '../types/curriculum'
 
 const STATE_KEY = 'fantom_ivory_tower_journey_v1'
@@ -79,6 +80,7 @@ function mergeModule(a: ModuleProgress, b: ModuleProgress): ModuleProgress {
     completedCheckpoints: union(a.completedCheckpoints, b.completedCheckpoints),
     completedDrills: union(a.completedDrills, b.completedDrills),
     donePages: union(a.donePages, b.donePages),
+    dives: union(a.dives, b.dives),
     practiceMinutes: Math.max(a.practiceMinutes, b.practiceMinutes),
   }
 }
@@ -163,7 +165,7 @@ export async function createGist(cfg: GistSyncConfig, state: JourneyState): Prom
   return data.id
 }
 
-export function buildAiContext(state: JourneyState, lessonId: string, page?: Page): string {
+export function buildAiContext(state: JourneyState, lessonId: string, page?: Page, reading = false): string {
   const lesson = LESSONS.find((l) => l.id === lessonId) ?? LESSONS[0]
   const m = state.modules[lesson.id] ?? emptyProgress()
   const tick = (id: string) => (m.completedCheckpoints.includes(id) ? 'x' : ' ')
@@ -176,6 +178,11 @@ export function buildAiContext(state: JourneyState, lessonId: string, page?: Pag
   ]
   if (page?.kind === 'setup') lines.push('', 'The step in front of me:', ...page.step.actions.map((a, i) => `${i + 1}. ${a}`))
   if (page?.kind === 'play') lines.push('', `The notes in front of me: ${page.drill.steps.map((x) => x.name).join(', ')}`)
+  const dive = reading && page && diveFor(lesson.id, page.id)
+  if (dive) {
+    lines.push('', `I'm reading the deeper section, "${dive.title}":`)
+    for (const p of dive.parts) lines.push(`- ${p.heading}: ${p.text.join(' ').replace(/\*\*/g, '')}`)
+  }
   if (m.notes.trim()) lines.push('', 'My notes:', m.notes.trim())
   if (m.aiQuestions.trim()) lines.push('', 'My question:', m.aiQuestions.trim())
   return lines.join('\n')

@@ -103,6 +103,8 @@ export interface ModuleProgress {
   completedCheckpoints: string[]
   completedDrills: string[]
   donePages?: string[]
+  /** "Dive deeper" sections opened, by page id. */
+  dives?: string[]
   lastPage?: string
   notes: string
   aiQuestions: string

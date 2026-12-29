@@ -10,6 +10,7 @@ Live: https://ericrius1.github.io/fantom-ivory-tower-studio/
 - **Song map.** The home page is the song's timeline. Each part is a bar that fills in as you learn it. Red is the left hand, green is the right.
 - **Lessons.** Each one runs: listen, set up the sound, play, then say how it felt.
 - **Playing.** The page shows the chord, the fingers and what comes next, and waits until you play it. *Hear it* plays it for you. *Play along* counts you in and scores your timing.
+- **Dive deeper.** Most pages can fold up a longer explanation of the sound design or theory behind the step, with figures you can play. It starts simple and gets deeper through the lessons. The text is in `src/data/dives.ts`.
 - **Hands stay on the piano.** Over Web MIDI (Chrome or Edge), the top key goes to the next page and the B below it goes back. In DAW CTRL mode the FANTOM's screen shows the current chord and progress, and the pads work as a remote.
 - **Progress.** Saved in the browser. Add a GitHub token with the `gist` scope in Settings to sync it to a private gist.
 

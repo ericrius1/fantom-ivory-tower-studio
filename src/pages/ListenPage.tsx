@@ -111,7 +111,7 @@ export function ListenPage({ lesson, commands, nav, readout }: PageProps & { les
   }
 
   useEffect(() => {
-    commands.current = { hear: toggle, along: toggle, speed: (d) => setRate(d < 0) }
+    commands.current = { hear: toggle, along: toggle, speed: (d) => setRate(d < 0), quiet: () => player.current?.pauseVideo?.() }
     return () => {
       commands.current = {}
     }

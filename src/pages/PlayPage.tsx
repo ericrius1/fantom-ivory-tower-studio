@@ -40,7 +40,7 @@ const StepName = ({ step }: { step: DrillStep }) => {
   )
 }
 
-export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDone, readout }: PageProps & { drill: Drill; done: boolean }) {
+export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDone, paused, readout }: PageProps & { drill: Drill; done: boolean }) {
   const [idx, setIdx] = useState(0)
   /** The step just played, kept on screen briefly so you can see it landed. */
   const [landed, setLanded] = useState<number | null>(null)
@@ -99,7 +99,7 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
   }
 
   const strike = (note: number, onScreen: boolean) => {
-    if (note === NEXT_KEY || note === BACK_KEY) return
+    if (paused || note === NEXT_KEY || note === BACK_KEY) return
     setLanded(null)
     if (onScreen) {
       tapped.current.add(note)
@@ -229,6 +229,7 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
       hear: () => change('hear'),
       along: () => change('along'),
       speed: (d) => set({ speed: stepSpeed(settings.speed, d) }),
+      quiet: () => mode !== 'wait' && change('wait'),
     }
     return () => {
       commands.current = {}
@@ -259,6 +260,7 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
         <section className="now" aria-live="polite">
           <p className="label">
             {drill.title} <span>{landed !== null ? 'Yes' : status}</span>
+            {done && <span className="done-note">Learned</span>}
           </p>
           <h1 className={shown.name.length > 4 ? 'wide' : ''}>{countIn ?? <StepName step={shown} />}</h1>
           <p className="hint">{countIn === null && hint ? <Music>{hint}</Music> : '\u00a0'}</p>
@@ -311,7 +313,6 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
             +
           </button>
         </div>
-        {done && <span className="done-note">Learned</span>}
         {nav}
       </div>
       <Keyboard

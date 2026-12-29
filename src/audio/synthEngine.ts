@@ -23,6 +23,12 @@ class SynthAudioEngine {
     return this.ctx
   }
 
+  /** For sounds built elsewhere, so everything shares one volume. */
+  output(): { ctx: AudioContext; out: AudioNode } {
+    const ctx = this.ensureContext()
+    return { ctx, out: this.masterGain! }
+  }
+
   private midiToFreq(midi: number): number {
     return 440 * Math.pow(2, (midi - 69) / 12)
   }

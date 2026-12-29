@@ -176,6 +176,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                   ...curMeta,
                   page: state.currentPage ?? null,
                   pagesDone: curMod.donePages || [],
+                  deeperSectionsOpened: curMod.dives || [],
                   mastery: curMod.mastery || 'new',
                   completedCheckpoints: curMod.completedCheckpoints || [],
                   completedDrills: curMod.completedDrills || [],

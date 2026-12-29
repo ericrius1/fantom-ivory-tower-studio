@@ -72,7 +72,7 @@ export function Panel({ actions }: { actions: string[] }) {
   const placed: Spot[] = []
   for (const m of markers) {
     let [x, y] = m.at
-    for (const [dx, dy] of [[0, 0], [74, 0], [-74, 0], [0, -74], [0, 74], [60, 60], [-60, 60], [60, -60], [-60, -60], [148, 0], [-148, 0]] as Spot[]) {
+    for (const [dx, dy] of [[0, 0], [0, 74], [0, -74], [74, 0], [-74, 0], [60, 60], [-60, 60], [60, -60], [-60, -60], [148, 0], [-148, 0]] as Spot[]) {
       ;[x, y] = [m.at[0] + dx, m.at[1] + dy]
       if (placed.every(([px, py]) => Math.hypot(px - x, py - y) > 70) && y > 30) break
     }

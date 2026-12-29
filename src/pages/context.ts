@@ -16,6 +16,8 @@ export interface Commands {
   hear?: () => void
   along?: () => void
   speed?: (direction: 1 | -1) => void
+  /** Stop anything playing by itself. */
+  quiet?: () => void
 }
 
 export interface PageProps {
@@ -26,6 +28,8 @@ export interface PageProps {
   /** Back and Next, rendered in the same place on every page. */
   nav: ReactNode
   onDone: () => void
+  /** Something is open over the page, so played notes aren't for it. */
+  paused: boolean
   /** Puts up to six characters and a tempo on the FANTOM's screen. */
   readout: (text: string, bpm: number) => void
 }

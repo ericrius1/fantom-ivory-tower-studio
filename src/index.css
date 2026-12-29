@@ -591,6 +591,13 @@ kbd {
 .on-play .stage {
   padding-top: 0;
 }
+/* Five controls share this row, so they give up some slack. */
+.on-play .turn .primary {
+  min-width: calc(11 * var(--u));
+}
+.on-play .stepper output {
+  min-width: 5.4em;
+}
 .on-play .actions {
   padding-block: calc(1 * var(--u));
 }
@@ -1085,6 +1092,388 @@ figcaption small {
   overflow-wrap: anywhere;
 }
 
+/* ---------- dive deeper: folds up from the bottom, one level closer to read ---------- */
+
+.deeper::after {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0.14em 0 0 0.14em;
+  transform: translateY(0.12em) rotate(45deg);
+}
+.dive {
+  width: 100vw;
+  max-width: none;
+  height: calc(100dvh - max(56px, 6.4 * var(--u)));
+  max-height: none;
+  margin: auto 0 0;
+  padding: 0;
+  background: var(--page);
+  color: var(--ink);
+  border: 0;
+  border-top: calc(0.5 * var(--u)) solid var(--ink);
+  overflow: hidden;
+}
+.dive[open] {
+  display: flex;
+  flex-direction: column;
+  animation: unfold 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes unfold {
+  from {
+    transform: translateY(100%);
+  }
+}
+.dive::backdrop {
+  background: rgb(10 16 14 / 0.45);
+}
+.dive > header {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  padding: calc(1.6 * var(--u)) calc(3 * var(--u));
+  border-bottom: 1px solid var(--line);
+}
+.dive h2 {
+  flex: 1;
+  font-size: max(24px, calc(3.6 * var(--u)));
+}
+.dive-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 calc(3 * var(--u)) calc(4 * var(--u));
+  font-size: max(17px, calc(1.9 * var(--u)));
+  line-height: 1.45;
+}
+.dive-body section {
+  padding: calc(3 * var(--u)) 0;
+}
+.dive-body section + section {
+  border-top: 1px solid var(--line);
+}
+.with-figure {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: calc(5 * var(--u));
+  align-items: start;
+}
+.prose {
+  max-width: 36em;
+  text-wrap: pretty;
+}
+.dive h3 {
+  margin-bottom: 0.5em;
+  font-size: max(20px, calc(2.5 * var(--u)));
+}
+.prose p + p {
+  margin-top: 0.8em;
+}
+dfn {
+  font-style: normal;
+  font-weight: 750;
+}
+.terms {
+  margin-top: 1em;
+}
+.hold:hover:not(:disabled) {
+  background: var(--soft);
+}
+.terms div {
+  padding: 0.45em 0;
+  border-top: 1px solid var(--line);
+}
+.terms dt {
+  font-weight: 750;
+}
+.try {
+  font-size: max(19px, calc(2.2 * var(--u)));
+}
+.try p {
+  max-width: 36em;
+  text-wrap: pretty;
+  line-height: 1.5;
+}
+.dive footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1.2 * var(--u)) calc(2.4 * var(--u));
+  padding-top: calc(2.4 * var(--u));
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.dive footer .btn {
+  color: var(--ink);
+}
+
+.figure {
+  display: grid;
+  gap: calc(1.6 * var(--u));
+}
+.figure figcaption {
+  display: block;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+  white-space: normal;
+  color: var(--soft);
+}
+.plot {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plot text {
+  fill: var(--soft);
+  font-size: 15px;
+  font-weight: 650;
+}
+.plot .curve {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+.plot .curve.thin {
+  stroke-width: 1.8;
+}
+.plot .area {
+  fill: var(--line);
+  opacity: 0.55;
+}
+.plot .rule {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.plot .key-down {
+  stroke: var(--soft);
+  stroke-width: 5;
+}
+.plot .dot {
+  fill: var(--ink);
+  stroke: var(--page);
+  stroke-width: 3;
+}
+.plot .bar-ghost {
+  stroke: var(--line);
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+.plot .bar-on,
+.plot .hit {
+  stroke: var(--soft);
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+.plot .hit {
+  stroke: var(--ink);
+}
+.plot .w {
+  fill: var(--key);
+  stroke: var(--key-line);
+}
+.plot .b {
+  fill: var(--key-black);
+}
+.plot .on {
+  fill: var(--right);
+}
+.plot .on.b {
+  stroke: var(--key);
+  stroke-width: 2;
+}
+.plot .ring {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.plot .gap {
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+.plot .on-key {
+  fill: var(--on-ink);
+}
+.dials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(150px, calc(19 * var(--u)))), 1fr));
+  gap: calc(1.2 * var(--u)) calc(2.4 * var(--u));
+}
+.dials:empty {
+  display: none;
+}
+.dials span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6em;
+  font-size: max(16px, calc(1.6 * var(--u)));
+  font-weight: 700;
+}
+.dials output {
+  color: var(--soft);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dials input {
+  display: block;
+  width: 100%;
+  height: max(36px, calc(3 * var(--u)));
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.dials input::-webkit-slider-runnable-track {
+  height: max(8px, calc(0.7 * var(--u)));
+  background: var(--line);
+  border-radius: 99px;
+}
+.dials input::-moz-range-track {
+  height: max(8px, calc(0.7 * var(--u)));
+  background: var(--line);
+  border-radius: 99px;
+}
+.dials input::-webkit-slider-thumb {
+  appearance: none;
+  width: max(24px, calc(2 * var(--u)));
+  height: max(24px, calc(2 * var(--u)));
+  margin-top: calc(max(8px, 0.7 * var(--u)) / 2 - max(24px, 2 * var(--u)) / 2);
+  background: var(--ink);
+  border-radius: 50%;
+}
+.dials input::-moz-range-thumb {
+  width: max(24px, calc(2 * var(--u)));
+  height: max(24px, calc(2 * var(--u)));
+  background: var(--ink);
+  border: 0;
+  border-radius: 50%;
+}
+.options .btn[aria-pressed='true']:not(.hold) {
+  background: var(--line);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.8 * var(--u));
+}
+/* Playing is the main thing to do here, so it outranks the examples beside it. */
+.hold {
+  margin-right: calc(1 * var(--u));
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+  user-select: none;
+  touch-action: none;
+}
+.chords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(0.6 * var(--u));
+}
+.chords li {
+  flex: 1;
+  padding: 0.35em 0.5em;
+  border: 1.5px solid var(--line);
+  border-radius: calc(0.5 * var(--u));
+  text-align: center;
+  white-space: nowrap;
+}
+.chords b {
+  display: block;
+  font-size: 1.15em;
+}
+.chords small {
+  color: var(--soft);
+}
+.chords .here {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+.chords .here small {
+  color: inherit;
+}
+.mini-grid {
+  display: grid;
+  gap: calc(0.7 * var(--u));
+}
+.mini-grid div {
+  display: grid;
+  grid-template-columns: 5em repeat(16, minmax(0, 1fr));
+  gap: calc(0.35 * var(--u));
+  align-items: center;
+}
+.mini-grid span {
+  font-size: 0.85em;
+  font-weight: 650;
+}
+.mini-grid i {
+  height: max(22px, calc(3 * var(--u)));
+  background: var(--raised);
+  border: 1.5px solid var(--line);
+  border-radius: calc(0.3 * var(--u));
+}
+.mini-grid .strong {
+  border-color: var(--soft);
+}
+.mini-grid .on {
+  background: var(--right);
+  border-color: var(--right);
+}
+.mini-grid .here {
+  box-shadow: 0 0 0 max(2px, calc(0.25 * var(--u))) var(--ink);
+}
+.readout {
+  display: flex;
+  gap: calc(6 * var(--u));
+}
+.readout dt {
+  color: var(--soft);
+  font-weight: 650;
+}
+.readout dd {
+  color: var(--soft);
+}
+.readout dt + dd {
+  color: var(--ink);
+  font-size: max(56px, calc(9 * var(--u)));
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.chain {
+  display: grid;
+}
+.chain li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  gap: 1em;
+  padding: 0.8em 1em;
+  background: var(--raised);
+  border: 1.5px solid var(--line);
+  border-radius: calc(0.6 * var(--u));
+}
+.chain li + li {
+  margin-top: 1.1em;
+}
+.chain li + li::before {
+  content: '';
+  position: absolute;
+  left: 2em;
+  bottom: calc(100% + 1.5px);
+  height: 1.1em;
+  border-left: 3px solid var(--soft);
+}
+.chain span {
+  color: var(--soft);
+}
+
 /* ---------- phones and narrow windows: stack, and let the page scroll ---------- */
 
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
@@ -1123,6 +1512,7 @@ figcaption small {
   }
   .setup,
   .listen,
+  .with-figure,
   .feel {
     grid-template-columns: 1fr;
     align-content: start;
@@ -1153,8 +1543,18 @@ figcaption small {
   .turn {
     width: 100%;
   }
+  .turn {
+    flex-wrap: wrap;
+  }
   .turn .btn {
     flex: 1;
+  }
+  .turn .deeper {
+    flex-basis: 100%;
+  }
+  .dive > header,
+  .dive-body {
+    padding-inline: 16px;
   }
   .home > header {
     flex-direction: column;
@@ -1183,5 +1583,8 @@ figcaption small {
 @media (prefers-reduced-motion: reduce) {
   .on-play {
     transition: none;
+  }
+  .dive[open] {
+    animation: none;
   }
 }

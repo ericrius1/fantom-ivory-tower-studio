@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { hush } from './audio/speech'
+import { DiveSheet } from './components/Dive'
 import { NotesSheet, SettingsSheet } from './components/Sheets'
 import { FANTOM_TRACK_HEADERS, LESSONS } from './data/curriculum'
+import { diveFor } from './data/dives'
 import { CLIP_STATE, FANTOM_COLORS } from './midi/fantomProtocol'
 import { type FantomRemoteAction, type ScreenSnapshot, useFantomMidi } from './midi/useFantomMidi'
 import { BeatPage } from './pages/BeatPage'
@@ -51,7 +53,7 @@ export function App() {
   const { journey, visitPage, finishPage, patchLesson, addMinute } = sync
   const [route, setRoute] = useState(readRoute)
   const [settings, setSettings] = useState(loadSettings)
-  const [sheet, setSheet] = useState<'notes' | 'settings' | null>(null)
+  const [sheet, setSheet] = useState<'notes' | 'settings' | 'dive' | null>(null)
   const [display, setDisplay] = useState({ text: 'IVORY', bpm: 123 })
   const commands = useRef<Commands>({})
   const lastActive = useRef(0)
@@ -80,6 +82,7 @@ export function App() {
 
   useEffect(() => {
     if (lesson && page) visitPage(lesson, page)
+    setSheet((open) => (open === 'dive' ? null : open))
     window.scrollTo(0, 0)
     hush()
   }, [lesson, page, visitPage])
@@ -89,6 +92,15 @@ export function App() {
   }
   const openLesson = (l: Lesson) => go(linkTo(l, resumePage(journey.modules[l.id], l)))
   const index = lesson && page ? lesson.pages.indexOf(page) : -1
+
+  const dive = lesson && page ? diveFor(lesson.id, page.id) : undefined
+  const openDive = () => {
+    if (!lesson || !dive) return
+    commands.current.quiet?.()
+    hush()
+    if (!journey.modules[lesson.id]?.dives?.includes(dive.id)) patchLesson(lesson.id, (m) => ({ dives: [...(m.dives ?? []), dive.id] }))
+    setSheet('dive')
+  }
 
   const next = () => {
     if (!lesson || !page) return openLesson(current)
@@ -152,6 +164,12 @@ export function App() {
   const control = (a: FantomRemoteAction) => {
     lastActive.current = Date.now()
     const openNumber = (n: number) => LESSONS[n] && openLesson(LESSONS[n])
+    // With the deeper section open, page controls fold it away and page sounds stay off.
+    if (sheet === 'dive') {
+      const i = a.type === 'pad_hit' ? (a.index ?? 0) : -1
+      if (a.type === 'prev_step' || a.type === 'next_step' || i === 12 || i === 13 || i === 15) return setSheet(null)
+      if (a.type === 'play' || a.type === 'metronome' || (i >= 8 && i < 12)) return
+    }
     switch (a.type) {
       case 'select_module':
         return openNumber(a.index ?? 0)
@@ -180,7 +198,7 @@ export function App() {
           back,
           next,
           () => go('#/'),
-          () => pushFullScreen(snapshot),
+          openDive,
         ][i - 8]()
       }
     }
@@ -193,7 +211,10 @@ export function App() {
     if (el.closest('input, textarea, select')) return
     if (e.key === 'ArrowRight' || e.key === 'PageDown') next()
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') back()
-    else if (e.key === ' ' && !el.closest('button, a, summary')) {
+    else if (e.key === 'ArrowDown' && dive) {
+      e.preventDefault()
+      openDive()
+    } else if (e.key === ' ' && !el.closest('button, a, summary')) {
       e.preventDefault()
       commands.current.hear?.()
     }
@@ -201,10 +222,11 @@ export function App() {
 
   const keysRef = useRef(keys)
   const turn = useRef({ next, back, enabled: true })
+  const fold = () => setSheet(null)
   useLayoutEffect(() => {
     remote.current = control
     keysRef.current = keys
-    turn.current = { next, back, enabled: settings.pageKeys && !sheet }
+    turn.current = sheet === 'dive' ? { next: fold, back: fold, enabled: settings.pageKeys } : { next, back, enabled: settings.pageKeys && !sheet }
   })
 
   useEffect(
@@ -267,6 +289,11 @@ export function App() {
 
   const nav = (
     <nav className="turn">
+      {dive && (
+        <button type="button" className="btn deeper" onClick={openDive}>
+          Dive deeper
+        </button>
+      )}
       <button type="button" className="btn" onClick={back}>
         Back
       </button>
@@ -275,7 +302,7 @@ export function App() {
       </button>
     </nav>
   )
-  const props: PageProps = { midi, settings, set, commands, nav, readout, onDone: () => lesson && page && finishPage(lesson, page) }
+  const props: PageProps = { midi, settings, set, commands, nav, readout, paused: sheet !== null, onDone: () => lesson && page && finishPage(lesson, page) }
 
   const body = () => {
     if (!lesson || !page) return <Home journey={journey} current={current} onOpen={openLesson} />
@@ -363,6 +390,20 @@ export function App() {
             )
           }
           onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'dive' && dive && page && (
+        <DiveSheet
+          dive={dive}
+          midi={midi}
+          hint={connected && settings.pageKeys ? 'The top key closes this.' : null}
+          onCopy={() =>
+            navigator.clipboard.writeText(buildAiContext(journey, current.id, page, true)).then(
+              () => true,
+              () => false,
+            )
+          }
+          onClose={fold}
         />
       )}
       {sheet === 'settings' && <SettingsSheet settings={settings} set={set} midi={midi} sync={sync} onClose={() => setSheet(null)} />}
