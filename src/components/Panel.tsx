@@ -18,6 +18,7 @@ const SPOTS: Record<string, Spot> = {
   TEMPO: [765, 201],
   SHIFT: [765, 225],
   EXIT: [799, 225],
+  ENTER: [834, 225],
   VALUE: [817, 94],
   ARROWS: [817, 177],
   SPLIT: [168, 225],
@@ -176,7 +177,7 @@ export function Panel({ actions }: { actions: string[] }) {
         const dir = top ? -1 : 1
         const lane = top ? -46 : 298
         const bend = top ? 38 : 242
-        const offset = label.startsWith('ZONE ON') ? -16 : label === 'ZONE VIEW' ? -14 : 0
+        const offset = label.startsWith('ZONE ON') ? -16 : label === 'ZONE VIEW' ? -14 : label === 'R' ? 13 : 0
         const end = label === 'PITCH/MOD' ? y - radius : y + dir * radius
         return (
           <g key={label} className="panel-mark">

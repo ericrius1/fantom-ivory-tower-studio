@@ -204,6 +204,10 @@ export const DIVES: Record<string, Dive> = {
         },
       },
       {
+        heading: 'Why Z-Core?',
+        text: ['STRINGS is a family of sounds. The tone type tells you how the FANTOM makes and edits the sound. **SN-A** models acoustic instruments with their own playing techniques. **Z-Core** gives you the volume envelope we need for the next step.'],
+      },
+      {
         heading: 'Why staccato',
         text: ['**Staccato** means short and separate. Fast notes need gaps between them, or they smear into a chord. The next page is about making those gaps.'],
       },
@@ -242,7 +246,7 @@ export const DIVES: Record<string, Dive> = {
         ],
       },
     ],
-    tryIt: 'Hold a key and turn [A] up a little at a time. Hear the strings go from a stab to a swell, then set it back.',
+    tryIt: 'Turn [A] up a little, then play a fresh note. Repeat until you hear a swell. Turn it back down and play again.',
   },
 
   'm2-f3': {

@@ -28,7 +28,7 @@ export const FANTOM_TRACK_HEADERS = [
 
 export const ZONES: ZonePlan[] = [
   { zone: 1, name: 'Bass', sound: 'SH-101 or JUPITER-8 (ACB)', hand: 'left' },
-  { zone: 2, name: 'Strings', sound: 'Short, staccato strings', hand: 'right' },
+  { zone: 2, name: 'Strings', sound: 'Z-Core Small Strings', hand: 'right' },
   { zone: 3, name: 'Pad', sound: 'Warm analog pad', hand: 'right' },
   { zone: 4, name: 'Brass', sound: '80s synth brass', hand: 'right' },
   { zone: 5, name: 'Choir', sound: 'Soft “aah” choir', hand: 'right' },
@@ -170,7 +170,7 @@ export const LESSONS: Lesson[] = [
       intro: 'The racing pulse that opens the song. Short, even notes.',
       listenFor: 'At 0:16 everything drops by one key, from C♯ minor to C minor.',
       checkpoints: [
-        { id: 'm2-c1', text: 'Put short strings on zone 2' },
+        { id: 'm2-c1', text: 'Put Z-Core strings on zone 2' },
         { id: 'm2-c2', text: 'Tightened the attack and release' },
         { id: 'm2-c3', text: 'Played the C♯m to Cm drop' },
       ],
@@ -180,19 +180,23 @@ export const LESSONS: Lesson[] = [
         id: 'm2-f1',
         title: 'Put strings on zone 2',
         actions: [
-          'Press [ZONE VIEW]',
-          'Press [ZONE SELECT 2]',
-          'Press [STRINGS]',
-          'Highlight the tone name. Turn the large [VALUE] dial to find a short, staccato sound',
+          'Press [ZONE VIEW], then [ZONE SELECT 2].',
+          'Press [STRINGS]. Highlight the tone name and press [ENTER].',
+          'Touch the search icon and enter Small Strings.',
+          'Choose PR-A 0216 Small Strings and confirm with E6 (OK).',
         ],
-        note: 'Can’t hear it? Light the red button under knob 2.',
+        note: 'Check for Z-Core beside the tone. SN-A 0008 Strings Stacc already sounds short, but uses different controls. Here we want to shape the sound ourselves.',
         check: 'm2-c1',
       }),
       setup({
         id: 'm2-f2',
         title: 'Make the notes short',
-        actions: ['Press [AMP ENV]', 'Turn [A] all the way left', 'Turn [R] down to about 9 o’clock'],
-        note: 'A is how slowly a note starts. R is how long it rings after you let go.',
+        actions: [
+          'Press [ZONE SELECT 2] and press [AMP ENV]. Look for blue rings.',
+          'Turn [A] right. Play a fresh note. Turn it left and play again for a faster start.',
+          'Lift your foot off the pedal. Turn [R] left until the sound stops quickly when you lift your finger.',
+        ],
+        note: 'No blue rings? Go back and choose Z-Core Small Strings (PR-A 0216). For short, separate notes, release each key before playing the next.',
         check: 'm2-c2',
       }),
       setup({
