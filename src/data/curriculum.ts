@@ -194,7 +194,7 @@ export const LESSONS: Lesson[] = [
         actions: [
           'Press [ZONE SELECT 2] and press [AMP ENV]. Look for blue rings.',
           'Turn [A] right. Play a fresh note. Turn it left and play again for a faster start.',
-          'Lift your foot off the pedal. Turn [R] left until the sound stops quickly when you lift your finger.',
+          'Tap and release a key. Turn [R] left and tap again. Listen for a shorter tail.',
         ],
         note: 'No blue rings? Go back and choose Z-Core Small Strings (PR-A 0216). For short, separate notes, release each key before playing the next.',
         check: 'm2-c2',
@@ -274,8 +274,13 @@ export const LESSONS: Lesson[] = [
       setup({
         id: 'm3-f2',
         title: 'Open the step recorder',
-        actions: ['Press [PATTERN]', 'Touch track 10, pattern A', 'Press [TR-REC]'],
-        note: 'The 16 buttons in a row are now the 16 steps of one bar.',
+        actions: [
+          'Press [PATTERN], then [REC] once.',
+          'In REC STANDBY, touch <TRACK/PATTERN>.',
+          'Move the red frame to Track 10, slot A with the cursor [ARROWS].',
+          'Check for 10-A. Choose TR-REC with [E2] below the screen.',
+        ],
+        note: 'Use an empty slot for a new beat. A blue box already holds music. If you already made beat A, leave it there and skip ahead to the second beat.',
       }),
       {
         kind: 'beat',
@@ -294,14 +299,25 @@ export const LESSONS: Lesson[] = [
       },
       setup({
         id: 'm3-f4',
-        title: 'Make a second beat for 1:10',
+        title: 'Find the empty B slot',
         actions: [
-          'Press [STOP], then [PATTERN]',
-          'Touch track 10, pattern B',
-          'Press [TR-REC] and copy the kick again',
-          'Add a crash on 1 and the low tom on 13 to 16',
+          'Press [STOP], then [PATTERN].',
+          'Press [REC] once. In REC STANDBY, touch <TRACK/PATTERN>.',
+          'Use the cursor [ARROWS] to move the red frame from 10-A to 10-B.',
+          'Check for NEW and 10-B. Press [E2] under the screen for TR-REC.',
         ],
-        note: 'Pattern A keeps time. Pattern B is the big hit before the tune comes in.',
+        note: 'Only A looks filled? That is your first beat. B is the next blank slot on the same track. If B is filled too, use another empty letter in place of B. MIX adds notes to an existing beat.',
+      }),
+      setup({
+        id: 'm3-fill',
+        title: 'Make the fill for 1:10',
+        actions: [
+          'Play the kick key. Light steps 1, 5, 9 and 13.',
+          'Find a crash cymbal on the keys. Light step 1.',
+          'Play the low tom. Light steps 13 to 16.',
+          'Press [TR-REC] to finish.',
+        ],
+        note: 'Check the destination before you start. Use your new slot, usually 10-B. Keep 10-A for the steady beat.',
       }),
       setup({
         id: 'm3-f5',
@@ -613,8 +629,12 @@ export const LESSONS: Lesson[] = [
       setup({
         id: 'm7-f2',
         title: 'Rehearse the fade',
-        actions: ['Hold a G major chord with the pedal down', 'Pull [SLIDER 5] and [SLIDER 6] down slowly', 'Take about eight seconds'],
-        note: 'This is how the song ends.',
+        actions: [
+          'Hold G, B and D with your right thumb, middle and little fingers.',
+          'Keep the keys down. With your left hand, slowly lower [SLIDER 5] and [SLIDER 6] together.',
+          'Count eight seconds, then lift your fingers.',
+        ],
+        note: 'Use the 1-8 bank and PAN/LEVEL. Remember where the sliders started so you can bring the sound back after the fade.',
       }),
       play({
         id: 'd7-bsection',

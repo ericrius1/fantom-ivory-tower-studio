@@ -32,6 +32,7 @@ const SPOTS: Record<string, Spot> = {
   STOP: [872, 194],
   PLAY: [902, 194],
   REC: [933, 194],
+  E2: [597.4, 226],
   'TR-REC': [969, 194],
   PATTERN: [994, 194],
   GROUP: [1018, 194],
