@@ -33,3 +33,20 @@ cd mcp-server
 npm install
 FANTOM_GIST_ID=<your-private-gist-id> node index.js
 ```
+
+## Desktop app (Windows)
+
+`desktop/` wraps the studio in Electron. The window opens the live site, so a normal deploy updates it too. Without internet it uses the copy bundled when it was packaged, with the same saved progress (the YouTube listening pages still need internet). It connects to the FANTOM without asking.
+
+```
+cd desktop
+npm install
+npx install-electron   # downloads Electron itself, if it isn't there yet
+npm run package        # builds the page and out/Fantom Studio-win32-x64
+npm run install-app    # copies it to %LOCALAPPDATA%\Programs\Fantom Studio and opens it
+npm run pin            # pins it to the taskbar
+```
+
+Repackage only when something in `desktop/` changes, or to refresh the offline copy. F11 is full screen and Ctrl+R reloads.
+
+To start with progress from somewhere else, put a `seed.json` of localStorage entries in `%APPDATA%\Fantom Studio` before first opening it. Close any browser tab with the studio open first: Windows may let only one program use the piano at a time.

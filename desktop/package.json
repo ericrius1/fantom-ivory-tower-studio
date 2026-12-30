@@ -1,0 +1,21 @@
+{
+  "name": "fantom-studio",
+  "productName": "Fantom Studio",
+  "version": "1.0.0",
+  "description": "The Ivory Tower on the FANTOM 6 EX, as a desktop app.",
+  "private": true,
+  "main": "src/main.cjs",
+  "author": "Eric",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "icon": "python scripts/make-icon.py",
+    "package": "node scripts/package.mjs",
+    "install-app": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1",
+    "pin": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pin-taskbar.ps1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3"
+  }
+}
