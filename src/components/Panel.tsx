@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+
 /**
  * A plan of the FANTOM 6 EX top panel, traced from the owner's manual, with a
  * numbered marker on each control the current step uses.
@@ -17,6 +19,7 @@ const SPOTS: Record<string, Spot> = {
   SHIFT: [765, 225],
   EXIT: [799, 225],
   VALUE: [817, 94],
+  ARROWS: [817, 177],
   SPLIT: [168, 225],
   'PAN/LEVEL': [181, 103],
   'ZONE 9-16': [181, 73],
@@ -32,7 +35,7 @@ const SPOTS: Record<string, Spot> = {
   PATTERN: [994, 194],
   GROUP: [1018, 194],
   SONG: [1041, 194],
-  PIANO: [catX(1), 221],
+  'A.PIANO': [catX(1), 221],
   BASS: [catX(6), 221],
   STRINGS: [catX(7), 221],
   BRASS: [catX(8), 221],
@@ -56,38 +59,47 @@ const blacks = Array.from({ length: 61 }, (_, i) => i).filter((n) => [1, 3, 6, 8
 const keyW = 1025 / 36
 
 export function Panel({ actions }: { actions: string[] }) {
+  const dialog = useRef<HTMLDialogElement>(null)
   // One marker per control; a control used twice keeps its first number.
   const markers: { n: number; at: Spot; label: string }[] = []
   actions.forEach((text, i) => {
     const names = [...text.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1])
     const spots = names.map((name) => ({ at: spotFor(name), label: name }))
-    if (/<[^>]+>|\bTouch\b/.test(text)) spots.push({ at: SCREEN, label: 'touchscreen' })
+    if (/<[^>]+>|\bTouch\b/.test(text)) spots.push({ at: SCREEN, label: 'Screen' })
     for (const { at, label } of spots) {
       if (at && !markers.some((m) => m.at[0] === at[0] && m.at[1] === at[1])) markers.push({ n: i + 1, at, label })
     }
   })
   if (!markers.length) return null
 
-  // Controls sit closer together than the markers are wide, so nudge neighbours
-  // apart and leave the leader line on the real control.
-  const placed: Spot[] = []
-  for (const m of markers) {
-    let [x, y] = m.at
-    for (const [dx, dy] of [[0, 0], [0, 74], [0, -74], [74, 0], [-74, 0], [60, 60], [-60, 60], [60, -60], [-60, -60], [148, 0], [-148, 0]] as Spot[]) {
-      ;[x, y] = [m.at[0] + dx, m.at[1] + dy]
-      if (placed.every(([px, py]) => Math.hypot(px - x, py - y) > 70) && y > 30) break
+  // Keep labels in two clear lanes, in panel order so leaders never cross.
+  const labels = markers.map(({ at: [x, y], label, n }) => ({
+    x, y, n, label, top: y < 160 && !label.startsWith('ZONE ON'), width: 76 + label.length * 23,
+    radius: label === 'VALUE' ? 32 : label === 'ARROWS' ? 31 : label === 'Screen' ? 23 : 13,
+    center: x,
+  }))
+  for (const top of [true, false]) {
+    const row = labels.filter(m => m.top === top).sort((a, b) => a.x - b.x || a.y - b.y)
+    let edge = 0
+    for (const m of row) {
+      m.center = Math.max(m.x, edge + m.width / 2)
+      edge = m.center + m.width / 2
     }
-    placed.push([x, y])
+    edge = 1306
+    for (const m of row.reverse()) {
+      m.center = Math.min(m.center, edge - m.width / 2)
+      edge = m.center - m.width / 2
+    }
   }
 
-  return (
+  const drawing = (
     <svg
       className="panel"
-      viewBox="0 0 1306 420"
+      viewBox="0 -85 1306 550"
       role="img"
       aria-label={`Where to find: ${markers.map((m) => `${m.n}, ${m.label}`).join('; ')}`}
     >
-      <rect className="panel-body" x="2" y="2" width="1302" height="416" rx="18" />
+      <rect className="panel-body" x="2" y="2" width="1302" height="451" rx="18" />
       <g className="panel-part">
         {/* wheels and lever */}
         <rect x="65" y="137" width="17" height="70" rx="4" />
@@ -114,6 +126,10 @@ export function Panel({ actions }: { actions: string[] }) {
           <rect key={y} x="758" y={y - 4} width="14" height="9" rx="2" />
         ))}
         <circle cx="817" cy="94" r="26" />
+        {/* Arrows and DEC / INC below the large dial */}
+        {[[795, 153], [817, 153], [839, 153], [795, 177], [839, 177], [817, 201]].map(([x,y]) => (
+          <rect key={x + '-' + y} x={x - 6} y={y - 4} width="12" height="8" rx="2" />
+        ))}
         {[799, 834].map((x) => (
           <rect key={x} x={x - 7} y="221" width="14" height="9" rx="2" />
         ))}
@@ -147,7 +163,7 @@ export function Panel({ actions }: { actions: string[] }) {
           <rect key={y} x="175" y={y - 4} width="12" height="9" rx="2" />
         ))}
       </g>
-      <g className="panel-keys">
+      <g className="panel-keys" transform="translate(0 35)">
         {whites.map((i) => (
           <rect key={i} className="w" x={207 + i * keyW} y="298" width={keyW} height="110" />
         ))}
@@ -156,15 +172,36 @@ export function Panel({ actions }: { actions: string[] }) {
           return <rect key={n} className="b" x={207 + before * keyW - 8} y="298" width="16" height="70" />
         })}
       </g>
-      {markers.map((m, i) => (
-        <g key={i} className="panel-mark">
-          <line x1={m.at[0]} y1={m.at[1]} x2={placed[i][0]} y2={placed[i][1]} />
-          <circle cx={placed[i][0]} cy={placed[i][1]} r="34" />
-          <text x={placed[i][0]} y={placed[i][1]} dy=".35em" textAnchor="middle">
-            {m.n}
-          </text>
-        </g>
-      ))}
+      {labels.map(({ x, y, label, center, radius, top, n }) => {
+        const dir = top ? -1 : 1
+        const lane = top ? -46 : 298
+        const bend = top ? 38 : 242
+        const offset = label.startsWith('ZONE ON') ? -16 : label === 'ZONE VIEW' ? -14 : 0
+        const end = label === 'PITCH/MOD' ? y - radius : y + dir * radius
+        return (
+          <g key={label} className="panel-mark">
+            <polyline points={label === 'PITCH/MOD' ? x + ',' + end + ' ' + center + ',319' :
+              (offset ? x + offset : x) + ',' + (offset ? y : end) + ' ' + (x + offset) + ',' + bend + ' ' + center + ',' + (lane - dir * 21)} />
+            <circle cx={x} cy={y} r={radius} />
+            <text x={center} y={lane} dy=".34em" textAnchor="middle">
+              <tspan>{n} </tspan>{label}
+            </text>
+          </g>
+        )
+      })}
     </svg>
+  )
+
+  return (
+    <>
+      <button className="panel-open" type="button" onClick={() => dialog.current?.showModal()} aria-label="Enlarge control diagram">
+        {drawing}
+        <span>Enlarge diagram</span>
+      </button>
+      <dialog className="panel-detail" ref={dialog} aria-label="FANTOM controls" onClick={() => dialog.current?.close()}>
+        {drawing}
+        <button type="button" className="btn">Close diagram</button>
+      </dialog>
+    </>
   )
 }
