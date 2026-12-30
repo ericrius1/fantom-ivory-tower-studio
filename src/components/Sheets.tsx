@@ -6,7 +6,7 @@ import type { useFantomMidi } from '../midi/useFantomMidi'
 import type { Journey } from '../sync/useJourney'
 import type { CoachNote, Lesson, ModuleProgress } from '../types/curriculum'
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current

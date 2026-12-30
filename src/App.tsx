@@ -53,7 +53,7 @@ export function App() {
   const { journey, visitPage, finishPage, patchLesson, addMinute } = sync
   const [route, setRoute] = useState(readRoute)
   const [settings, setSettings] = useState(loadSettings)
-  const [sheet, setSheet] = useState<'notes' | 'settings' | 'dive' | null>(null)
+  const [sheet, setSheet] = useState<'notes' | 'settings' | 'dive' | 'fingering' | null>(null)
   const [display, setDisplay] = useState({ text: 'IVORY', bpm: 123 })
   const commands = useRef<Commands>({})
   const lastActive = useRef(0)
@@ -82,7 +82,7 @@ export function App() {
 
   useEffect(() => {
     if (lesson && page) visitPage(lesson, page)
-    setSheet((open) => (open === 'dive' ? null : open))
+    setSheet((open) => (open === 'dive' || open === 'fingering' ? null : open))
     window.scrollTo(0, 0)
     hush()
   }, [lesson, page, visitPage])
@@ -165,6 +165,10 @@ export function App() {
     lastActive.current = Date.now()
     const openNumber = (n: number) => LESSONS[n] && openLesson(LESSONS[n])
     // With the deeper section open, page controls fold it away and page sounds stay off.
+    if (sheet === 'fingering') {
+      if (a.type === 'prev_step' || a.type === 'next_step' || (a.type === 'pad_hit' && [12, 13].includes(a.index ?? -1))) fold()
+      return
+    }
     if (sheet === 'dive') {
       const i = a.type === 'pad_hit' ? (a.index ?? 0) : -1
       if (a.type === 'prev_step' || a.type === 'next_step' || i === 12 || i === 13 || i === 15) return setSheet(null)
@@ -226,7 +230,7 @@ export function App() {
   useLayoutEffect(() => {
     remote.current = control
     keysRef.current = keys
-    turn.current = sheet === 'dive' ? { next: fold, back: fold, enabled: settings.pageKeys } : { next, back, enabled: settings.pageKeys && !sheet }
+    turn.current = sheet === 'dive' || sheet === 'fingering' ? { next: fold, back: fold, enabled: settings.pageKeys } : { next, back, enabled: settings.pageKeys && !sheet }
   })
 
   useEffect(
@@ -316,7 +320,7 @@ export function App() {
       case 'beat':
         return <BeatPage key={page.id} {...props} beat={page.beat} />
       case 'play':
-        return <PlayPage key={page.id} {...props} drill={page.drill} done={isPageDone(progress, page)} />
+        return <PlayPage key={page.id} {...props} drill={page.drill} closeFingering={sheet === 'fingering' ? fold : undefined} done={isPageDone(progress, page)} />
       case 'wrap':
         return (
           <WrapPage
@@ -362,6 +366,13 @@ export function App() {
           <button type="button" className="btn small" onClick={midi.connect}>
             Connect piano
           </button>
+        )}
+        {page?.kind === 'play' && (
+          <button type="button" className="btn small" aria-haspopup="dialog" onClick={() => {
+            commands.current.quiet?.()
+            hush()
+            setSheet('fingering')
+          }}>Fingering</button>
         )}
         <button type="button" className="btn small" onClick={() => setSheet('notes')}>
           Notes

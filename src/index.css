@@ -1662,3 +1662,28 @@ dfn {
 .now .label small { margin-left: .6em; white-space: nowrap; }
 .keymap .down { fill: #398aff; }
 .score.success g.active { color: var(--ink); }
+
+.finger-guide { display: grid; gap: 1em; min-width: 0; font-size: clamp(18px, 1.45vw, 30px); line-height: 1.35; }
+.finger-guide h3 { margin: 0 0 .5em; color: var(--hand); }
+.finger-steps { display: flex; gap: .35em; flex-wrap: wrap; }
+.finger-steps button {
+  flex: 1 0 2.75em; border: 1px solid var(--line); border-radius: .5em;
+  padding: .4em .25em; color: var(--ink); background: var(--raised); font-weight: 700;
+}
+.finger-steps button[aria-current] { color: var(--page); background: var(--ink); }
+.finger-steps small { display: block; font-size: .78em; white-space: nowrap; }
+.finger-map { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25em; text-align: center; font-size: .85em; }
+.finger-map > div { display: grid; align-content: start; justify-items: center; gap: .35em; color: var(--soft); }
+.finger-map b {
+  display: grid; place-items: center; border-radius: 50%; font-size: 1.42em;
+  width: 1.8em; height: 1.8em; background: var(--line); color: var(--ink);
+}
+.finger-map .chosen { color: var(--hand); font-weight: 750; }
+.finger-map .chosen b { background: var(--hand); color: var(--on-ink); }
+.finger-map strong { font-size: 1.6em; line-height: 1; }
+.finger-cue { font-weight: 700; font-size: 1.14em; }
+.finger-guide .label { font-size: .9em; }
+@media(max-width: 1050px) {
+  .on-play .top { flex-wrap: wrap; }
+  .on-play .status { display: none; }
+}

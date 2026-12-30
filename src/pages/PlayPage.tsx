@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fingering } from '../components/Fingering'
 import { Staff } from '../components/Staff'
 import { say } from '../audio/speech'
 import { synthAudio } from '../audio/synthEngine'
@@ -41,7 +42,7 @@ const StepName = ({ step }: { step: DrillStep }) => {
   )
 }
 
-export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDone, paused, readout }: PageProps & { drill: Drill; done: boolean }) {
+export function PlayPage({ drill, closeFingering, done, midi, settings, set, commands, nav, onDone, paused, readout }: PageProps & { drill: Drill; closeFingering?: () => void; done: boolean }) {
   const [idx, setIdx] = useState(0)
   /** The step just played, kept on screen briefly so you can see it landed. */
   const [landed, setLanded] = useState<number | null>(null)
@@ -317,6 +318,7 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
         </div>
         {nav}
       </div>
+      {closeFingering && <Fingering drill={drill} initial={shownIdx} onNote={onNote} close={closeFingering} />}
       <Keyboard
         range={range}
         step={shown}
