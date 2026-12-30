@@ -6,6 +6,21 @@ import { LESSONS, ZONES } from '../data/curriculum'
 import type { Lesson, MasteryLevel, ModuleProgress, SetupStep } from '../types/curriculum'
 import type { PageProps } from './context'
 
+function ZoneExample({ bank }: { bank: boolean }) {
+  return (
+    <figure className="zone-example" aria-label="Example of the FANTOM single-zone screen">
+      <figcaption>ZONE VIEW <span>DISP 1</span></figcaption>
+      <div className="zone-tone"><span>ZONE 1</span>{bank ? '0006 Big Bass' : 'Tone name'}</div>
+      <div className="zone-fields">
+        <div className={!bank ? 'field-focus' : ''}>TYPE <b>ACB</b></div>
+        <div className={bank ? 'field-focus' : ''}>BANK <b>{bank ? 'SH101' : ''}</b></div>
+        <div>CATEGORY</div>
+      </div>
+      <div className="zone-keys" />
+    </figure>
+  )
+}
+
 export function SetupPage({ step, midi, settings, nav, readout }: PageProps & { step: SetupStep }) {
   useEffect(() => readout('SETUP', 123), [readout])
   useEffect(() => {
@@ -29,6 +44,7 @@ export function SetupPage({ step, midi, settings, nav, readout }: PageProps & { 
           </ol>
         </section>
         <aside>
+          {(step.id === 'm4-f1' || step.id === 'm4-bank') && <ZoneExample bank={step.id === 'm4-bank'} />}
           <Panel actions={step.actions} />
           {step.note && (
             <p className="note">

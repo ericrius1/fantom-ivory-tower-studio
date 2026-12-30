@@ -374,14 +374,25 @@ export const LESSONS: Lesson[] = [
     [
       setup({
         id: 'm4-f1',
-        title: 'Put an analog bass on zone 1',
+        title: 'Set Zone 1 to ACB',
         actions: [
-          'Press [ZONE VIEW], then [ZONE SELECT 1]',
-          'Move the cursor to the tone type and choose ACB',
-          'Pick the SH-101 or the JUPITER-8',
-          'Highlight the tone name. Turn the large [VALUE] dial to find a bass',
+          'Press [ZONE VIEW] until DISP at the top right reads 1.',
+          'Press [ZONE SELECT 1]. Check for ZONE 1 on screen.',
+          'Use the [ARROWS] below the big dial to highlight the value under TYPE.',
+          'Turn the large [VALUE] dial to ACB. If a list opens, choose ACB and touch OK.',
         ],
-        note: 'ACB models the circuits of the original synths. It runs on zone 1.',
+        note: 'Seeing ZONE 9? Press ZONE 1-8/9-16 to the left of the sliders, then select 1 again. TYPE is just above the on-screen keys at the far left.',
+      }),
+      setup({
+        id: 'm4-bank',
+        title: 'Choose an SH-101 bass',
+        actions: [
+          'Use the [ARROWS] to highlight BANK, just right of TYPE.',
+          'Turn [VALUE] to SH101. If a list opens, confirm with OK.',
+          'Move up to the tone name. Turn VALUE to 0006 Big Bass.',
+          'Play a low C to hear it.',
+        ],
+        note: 'If ACB or SH101 is missing, check Zone 1 first. The SH-101 needs the ACB002 expansion. You can also use the JP8 bank and choose a bass by ear.',
         check: 'm4-c1',
       }),
       setup({

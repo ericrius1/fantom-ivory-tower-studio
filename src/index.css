@@ -1687,3 +1687,31 @@ dfn {
   .on-play .top { flex-wrap: wrap; }
   .on-play .status { display: none; }
 }
+
+.zone-example {
+  margin: 0 0 1em;
+  border-radius: .6em;
+  padding: .7em 1em;
+  color: #c5d3ce;
+  background: #182723;
+  font-size: clamp(14px, 1.14vw, 2.1vh);
+  font-weight: 650;
+}
+.zone-example figcaption, .zone-tone, .zone-fields { display: flex; align-items: center; gap: 1.4em; }
+.zone-example figcaption { justify-content: space-between; margin: 0; font-size: 1em; }
+.zone-tone { font-size: 1.45em; color: white; margin-block: .35em; }
+.zone-tone span { font-size: .68em; color: #c5d3ce; }
+.zone-fields { align-items: start; gap: .5em; }
+.zone-fields div { padding: .25em .65em; border-radius: .25em; }
+.zone-fields b { display: block; font-size: 1.35em; }
+.zone-fields .field-focus { background: #a3edd4; color: #102821; }
+.zone-keys {
+  height: 1.5em;
+  margin-top: .35em;
+  background: linear-gradient(to right,transparent 9%,#182723 9% 19%,transparent 19% 24%,#182723 24% 33%,transparent 33% 52%,#182723 52% 62%,transparent 62% 67%,#182723 67% 76%,transparent 76% 81%,#182723 81% 90%,transparent 90%) 0 0 / 20% 62% repeat-x,
+    linear-gradient(to right,#d9e2df 92%,#182723 92%) 0 0 / calc(100% / 35) 100%;
+}
+@media (min-width: 801px) {
+  .setup .zone-example + .panel-open .panel { max-height: 23vh; }
+  .setup .zone-example ~ .note { margin-top: 1em; font-size: max(17px, calc(1.65 * var(--u))); }
+}
