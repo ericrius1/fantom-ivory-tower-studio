@@ -124,9 +124,21 @@ export const LESSONS: Lesson[] = [
       setup({
         id: 'm1-f3',
         title: 'Set the tempo to 123',
+        note: 'If you see EXTERNAL, press EXIT. Go to MENU → SYSTEM → SYNC/TEMPO. Set Sync Mode to INTERNAL, then try again.',
         actions: ['Press [TEMPO]', 'Turn the [VALUE] dial to 123', 'Press [EXIT]'],
       }),
       { kind: 'zones' },
+      setup({
+        id: 'm1-zone-one',
+        title: 'Choose a piano for Zone 1',
+        actions: [
+          'Press [ZONE VIEW]',
+          'Press [ZONE SELECT 1] above the first slider',
+          'Press the first tone category button [PIANO]',
+          'Select the tone name and turn [VALUE]. Play a key to try each piano.',
+        ],
+        note: 'Check that Zone 1 is selected. If you see 9, switch the zone bank to 1–8 and press 1 again. Use piano for the warm-up. We will change it to bass in lesson 4.',
+      }),
       play({
         id: 'd1-anchors',
         title: 'Five anchor notes',

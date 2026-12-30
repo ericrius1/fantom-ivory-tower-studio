@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Staff } from '../components/Staff'
 import { say } from '../audio/speech'
 import { synthAudio } from '../audio/synthEngine'
 import { Keyboard, KeyMap, rangeFor } from '../components/Keyboard'
@@ -259,7 +260,7 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
       <main className={`stage play ${landed !== null ? 'landed' : ''}`}>
         <section className="now" aria-live="polite">
           <p className="label">
-            {drill.title} <span>{landed !== null ? 'Yes' : status}</span>
+            {drill.title} <small>{shown.beats} {shown.beats === 1 ? 'beat' : 'beats'}</small> <span>{landed !== null ? 'Yes' : status}</span>
             {done && <span className="done-note">Learned</span>}
           </p>
           <h1 className={shown.name.length > 4 ? 'wide' : ''}>{countIn ?? <StepName step={shown} />}</h1>
@@ -271,8 +272,9 @@ export function PlayPage({ drill, done, midi, settings, set, commands, nav, onDo
             <StepName step={upNext} />
           </p>
           <p className="then-notes">{upNext.notes.length > 2 ? <Music>{names(upNext)}</Music> : '\u00a0'}</p>
-          <KeyMap range={range} step={shown} />
+          <KeyMap range={range} step={shown} held={midi.activeNotes} />
         </aside>
+        <Staff drill={drill} index={shownIdx} matched={landed !== null || (mode === 'along' && hits.includes(idx))} />
         <ol className="line" aria-label="All the steps">
           {steps.map((x, i) => (
             <li key={x.id}>

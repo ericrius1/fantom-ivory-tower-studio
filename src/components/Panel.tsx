@@ -32,6 +32,7 @@ const SPOTS: Record<string, Spot> = {
   PATTERN: [994, 194],
   GROUP: [1018, 194],
   SONG: [1041, 194],
+  PIANO: [catX(1), 221],
   BASS: [catX(6), 221],
   STRINGS: [catX(7), 221],
   BRASS: [catX(8), 221],

@@ -44,7 +44,7 @@ const readJson = (file) => {
   }
 }
 
-function useBundled(on) {
+function serveBundled(on) {
   if (on === offline) return
   offline = on
   if (!on) return protocol.unhandle('https')
@@ -59,12 +59,12 @@ function useBundled(on) {
 }
 
 function load() {
-  if (offline || forceOffline || !net.isOnline()) useBundled(true)
+  if (offline || forceOffline || !net.isOnline()) serveBundled(true)
   void win.loadURL(SITE).catch(() => {})
 }
 
 function reload() {
-  useBundled(forceOffline || !net.isOnline())
+  serveBundled(forceOffline || !net.isOnline())
   win.webContents.reloadIgnoringCache()
 }
 
@@ -154,7 +154,7 @@ function start() {
   // Any trouble reaching the site falls back to the bundled copy, once.
   const fallBack = () => {
     if (offline || !win) return
-    useBundled(true)
+    serveBundled(true)
     void win.loadURL(SITE).catch(() => {})
   }
   wc.on('did-fail-load', (_e, code, _text, _url, isMainFrame) => isMainFrame && code !== -3 && fallBack())

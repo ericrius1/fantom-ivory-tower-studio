@@ -64,12 +64,12 @@ export function Keyboard({ range: [lo, hi], step, sharps, held, matched, onTap }
 }
 
 /** The whole 61-key bed, with the part shown above marked on it. */
-export function KeyMap({ range: [lo, hi], step }: { range: [number, number]; step: DrillStep }) {
+export function KeyMap({ range: [lo, hi], step, held }: { range: [number, number]; step: DrillStep; held: number[] }) {
   const w = 10
   const whiteIndex = (k: number) => Array.from({ length: k - LOW }, (_, i) => LOW + i).filter((x) => !isBlack(x)).length
   const all = Array.from({ length: HIGH - LOW + 1 }, (_, i) => LOW + i)
   const x = (k: number) => whiteIndex(k) * w - (isBlack(k) ? 3 : 0)
-  const fill = (k: number) => (step.notes.includes(k) ? (step.left?.includes(k) ? 'left' : 'right') : isBlack(k) ? 'b' : 'w')
+  const fill = (k: number) => held.includes(k) ? 'down' : (step.notes.includes(k) ? (step.left?.includes(k) ? 'left' : 'right') : isBlack(k) ? 'b' : 'w')
   return (
     <svg className="keymap" viewBox="-2 -2 364 40" role="img" aria-label="Where these keys are on the whole keyboard">
       {[false, true].map((black) =>
