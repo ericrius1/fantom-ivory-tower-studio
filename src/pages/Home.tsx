@@ -75,7 +75,7 @@ export function Home({ journey, current, onOpen }: Props) {
       <p className="legend">
         <span className="ink-left">Left hand</span>
         <span className="ink-right">Right hand</span>
-        <span>Each bar fills in as you learn that part of the song.</span>
+        <span>Bars show practice. Open Recordings to check saved parts.</span>
       </p>
     </main>
   )

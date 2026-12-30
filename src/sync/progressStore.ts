@@ -74,6 +74,7 @@ function mergeModule(a: ModuleProgress, b: ModuleProgress): ModuleProgress {
   return {
     ...older,
     ...newer,
+    recorded: { ...older.recorded, ...newer.recorded },
     notes: text('notes'),
     aiQuestions: text('aiQuestions'),
     mastery: newer.editedAt || rank[newer.mastery] >= rank[older.mastery] ? newer.mastery : older.mastery,
@@ -174,6 +175,7 @@ export function buildAiContext(state: JourneyState, lessonId: string, page?: Pag
     `Lesson ${lesson.number} of ${LESSONS.length}: ${lesson.name}${page ? `, on "${page.title}" (${lesson.pages.indexOf(page) + 1} of ${lesson.pages.length})` : ''}`,
     `Practised for ${state.totalPracticeMinutes} minutes in total.`,
     '',
+    ...Object.entries(m.recorded ?? {}).filter(([, slot]) => slot).map(([part, slot]) => 'Confirmed recording: ' + part + ' ' + slot),
     ...lesson.checkpoints.map((c) => `- [${tick(c.id)}] ${c.text}`),
   ]
   if (page?.kind === 'setup') lines.push('', 'The step in front of me:', ...page.step.actions.map((a, i) => `${i + 1}. ${a}`))

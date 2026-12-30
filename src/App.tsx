@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { hush } from './audio/speech'
+import { Recordings } from './components/Recordings'
 import { DiveSheet } from './components/Dive'
 import { NotesSheet, SettingsSheet } from './components/Sheets'
 import { FANTOM_TRACK_HEADERS, LESSONS } from './data/curriculum'
@@ -53,7 +54,7 @@ export function App() {
   const { journey, visitPage, finishPage, patchLesson, addMinute } = sync
   const [route, setRoute] = useState(readRoute)
   const [settings, setSettings] = useState(loadSettings)
-  const [sheet, setSheet] = useState<'notes' | 'settings' | 'dive' | 'fingering' | null>(null)
+  const [sheet, setSheet] = useState<'notes' | 'settings' | 'dive' | 'fingering' | 'recordings' | null>(null)
   const [display, setDisplay] = useState({ text: 'IVORY', bpm: 123 })
   const commands = useRef<Commands>({})
   const lastActive = useRef(0)
@@ -165,7 +166,7 @@ export function App() {
     lastActive.current = Date.now()
     const openNumber = (n: number) => LESSONS[n] && openLesson(LESSONS[n])
     // With the deeper section open, page controls fold it away and page sounds stay off.
-    if (sheet === 'fingering') {
+    if (sheet === 'fingering' || sheet === 'recordings') {
       if (a.type === 'prev_step' || a.type === 'next_step' || (a.type === 'pad_hit' && [12, 13].includes(a.index ?? -1))) fold()
       return
     }
@@ -230,7 +231,7 @@ export function App() {
   useLayoutEffect(() => {
     remote.current = control
     keysRef.current = keys
-    turn.current = sheet === 'dive' || sheet === 'fingering' ? { next: fold, back: fold, enabled: settings.pageKeys } : { next, back, enabled: settings.pageKeys && !sheet }
+    turn.current = sheet === 'dive' || sheet === 'fingering' || sheet === 'recordings' ? { next: fold, back: fold, enabled: settings.pageKeys } : { next, back, enabled: settings.pageKeys && !sheet }
   })
 
   useEffect(
@@ -293,6 +294,9 @@ export function App() {
 
   const nav = (
     <nav className="turn">
+      {page?.kind === 'wrap' && lesson?.pages.some(p => p.id === 'record') && (
+        <a className="btn" href={`#/module/${lesson.id}/record`}>Record {lesson.name.toLowerCase()}</a>
+      )}
       {lesson?.id === 'm3-tr-rec-drums' && page?.kind === 'wrap' && (
         <a className="btn" href={`#/module/${lesson.id}/m3-playback`}>Hear your drums</a>
       )}
@@ -370,6 +374,13 @@ export function App() {
             Connect piano
           </button>
         )}
+        {page?.kind !== 'play' && (
+          <button type="button" className="btn small" aria-haspopup="dialog" onClick={() => {
+            commands.current.quiet?.()
+            hush()
+            setSheet('recordings')
+          }}>Recordings</button>
+        )}
         {page?.kind === 'play' && (
           <button type="button" className="btn small" aria-haspopup="dialog" onClick={() => {
             commands.current.quiet?.()
@@ -390,6 +401,8 @@ export function App() {
         </p>
       )}
       {body()}
+      {sheet === 'recordings' && <Recordings journey={journey} close={fold}
+        save={(id, recorded) => patchLesson(id, () => ({ recorded, editedAt: new Date().toISOString() }))} />}
       {sheet === 'notes' && (
         <NotesSheet
           lesson={current}

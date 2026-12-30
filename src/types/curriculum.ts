@@ -102,6 +102,7 @@ export interface ModuleProgress {
   mastery: MasteryLevel
   completedCheckpoints: string[]
   completedDrills: string[]
+  recorded?: Record<string, string>
   donePages?: string[]
   /** "Dive deeper" sections opened, by page id. */
   dives?: string[]

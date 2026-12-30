@@ -68,9 +68,63 @@ function toPage(spec: PageSpec): Page {
   }
 }
 
+// Each destination belongs to the current scene. Letters are chosen on the
+// instrument, never inferred from completing the lesson.
+export const takes: Record<number, { name: string; track: number; slot: string; tip: string }> = {
+  2: { name: 'Strings', track: 2, slot: 'A', tip: 'Play a short phrase of your own. Keep the notes separate. If you already have drums, listen for the beat as you play.' },
+  4: { name: 'Bass', track: 1, slot: 'A', tip: 'Play your own bass part with the kick. If your hands are off the keys and you only hear drums afterward, check the new box on Track 1.' },
+  5: { name: 'Chords', track: 3, slot: 'A', tip: 'Play the pad part with your right hand. To keep a separate choir part, repeat these steps on Track 5 in an empty slot.' },
+  6: { name: 'Melody', track: 4, slot: 'A', tip: 'Record just your lead. Let your saved tracks handle the backing. For a separate bell part, repeat on Track 6 in an empty slot.' },
+  7: { name: 'Finale', track: 3, slot: 'B', tip: 'Play a new ending. Keep the earlier chord pattern intact. Give the last chord time to ring before the loop ends.' },
+}
+
+function recordingPages(n: number): PageSpec[] {
+  const take = takes[n]
+  if (!take) return []
+  const { name, track, slot, tip } = take
+  const backing = n === 2
+    ? 'If you have drums, hold the colored 10-A box until it highlights. Otherwise use the click.'
+    : 'Hold your drum box (usually 10-A) until it highlights.'
+  return [
+    setup({
+      id: 'record',
+      title: 'Record your ' + name.toLowerCase(),
+      actions: [
+        'Select Zone ' + track + '. Play a key. Check that only your intended sound plays.',
+        'Press [PATTERN]. ' + backing,
+        'Press [REC] once. Touch <TRACK/PATTERN>.',
+        'Use the [ARROWS] to frame an empty box on Track ' + track + '. Try ' + track + '-' + slot + ' only if blank.',
+      ],
+      note: 'Check for NEW. MIX adds to a recording. Leave filled boxes alone. If the grid stays open, press REC to return to REC STANDBY. Stay in your IVORY TOWER scene.',
+    }),
+    setup({
+      id: 'take',
+      title: 'Play a four-bar take',
+      actions: [
+        'In REC STANDBY, set Length to 4 and Count In to 1 MEAS.',
+        'Turn LOOP REC SW off. Turn CLICK on. Check Track ' + track + ' and NEW.',
+        'Press [PLAY]. Count four clicks in 4/4, then play for four bars.',
+        'Recording switches to playback. Lift your hands and listen. Press [STOP].',
+      ],
+      note: tip + ' Use the scene tempo for all parts. The app speed only affects practice.',
+    }),
+    setup({
+      id: 'keep',
+      title: 'Listen and save',
+      actions: [
+        'Press [PATTERN]. Frame the new box on Track ' + track + '. Hold [SHIFT] and press [PLAY] to listen.',
+        'Press [STOP]. Hold each part to highlight it. Press PLAY to hear them together, then STOP.',
+        'Save tone edits in a free user slot.',
+        '[WRITE] then <SCENE>. Check IVORY TOWER, then confirm twice.',
+      ],
+      note: 'Open Recordings and log the slot you heard and saved. Want another take? Use a blank slot to keep this one intact.',
+    }),
+  ]
+}
+
 const lesson = (l: Omit<Lesson, 'pages'>, pages: PageSpec[]): Lesson => ({
   ...l,
-  pages: [{ kind: 'listen' } as PageSpec, ...pages, { kind: 'wrap' } as PageSpec].map(toPage),
+  pages: [{ kind: 'listen' } as PageSpec, ...pages, ...recordingPages(l.number), { kind: 'wrap' } as PageSpec].map(toPage),
 })
 
 const SAVE_ACTIONS = ['Press [WRITE]', 'Touch <SCENE>', 'Touch <OK>, then <OK> again']
@@ -335,7 +389,7 @@ export const LESSONS: Lesson[] = [
           'Press [STOP]. Move to 10-B and repeat SHIFT + PLAY.',
           'Listen for the crash and the toms at the end. Press [STOP] when ready.',
         ],
-        note: 'Use the buttons on the FANTOM. The frame turns blue while you hold SHIFT. If you used another slot for the fill, select it instead of B. Only recorded slots have color.',
+        note: 'Use the buttons on the FANTOM. The frame turns blue while you hold SHIFT. If you used another slot for the fill, select it instead of B. Log both saved slots in Recordings.',
       }),
       play({
         id: 'd3-kick-snare',
@@ -703,46 +757,58 @@ export const LESSONS: Lesson[] = [
       inSong: true,
       ink: 'both',
       bpm: 123,
-      intro: 'Let the FANTOM play the parts you’ve recorded while you play the tune.',
+      intro: 'Check your recorded parts, group them into sections and save a playable song in your scene.',
       listenFor: 'Every part you’ve learned, and where each one comes in.',
       checkpoints: [
-        { id: 'm8-c1', text: 'Recorded the backing patterns' },
-        { id: 'm8-c2', text: 'Chained the sections into a song' },
-        { id: 'm8-c3', text: 'Played the song start to finish' },
+        { id: 'm8-c1', text: 'Reviewed the backing patterns' },
+        { id: 'm8-c2', text: 'Reviewed the song order' },
+        { id: 'm8-c3', text: 'Practised the cue exercise' },
       ],
     },
     [
       setup({
         id: 'm8-f1',
-        title: 'Record a part',
-        actions: [
-          'Press [REC]',
-          'Touch <TRACK/PATTERN> and choose a track',
-          'Set Input Quantize to 1/16',
-          'Press [PLAY], play the part, then press [STOP]',
-        ],
-        note: 'Bass is track 1, strings 2, chords 3. Slow the tempo down to record if it helps.',
+        title: 'Check your recordings',
         check: 'm8-c1',
+        actions: [
+          'Open Recordings. Use the links to finish any missing takes.',
+          'Press [PATTERN]. Find each saved slot and check that it has color.',
+          'Frame each one. Hold [SHIFT] and press [PLAY]. Listen, then press [STOP].',
+        ],
+        note: 'Learned tracks your practice. Recordings lists the takes you confirmed. A scene saves sequencer data, not a finished audio file.',
       }),
       setup({
         id: 'm8-f2',
-        title: 'Group each section',
+        title: 'Build a group',
         actions: [
-          'Press [PATTERN] and pick one pattern per track',
-          'Touch <GROUPING>',
-          'Choose a number, then touch <SET> and <OK>',
-          'Repeat for intro, pulse, swell, tower, lift and finale',
+          'Press [PATTERN]. Hold one recorded box per wanted track until highlighted.',
+          'Press E5 (GROUPING). Turn E1 to an empty group number.',
+          'Press E3 (SET), then E5 (OK). Press [PLAY] to check it, then [STOP].',
+          'Repeat for each section in your arrangement. Choose a fresh group each time.',
         ],
-        note: 'A group is one section of the song. Touch RENAME to name it.',
+        note: 'Try drums and bass first. For another group, include more tracks or swap a pattern. E1 to E6 are the six knobs below the screen, from left to right.',
       }),
       setup({
         id: 'm8-f3',
-        title: 'Chain the groups into a song',
-        actions: ['Press [GROUP], then touch <MAKE SONG>', 'Touch <ADD> for each group, in order', 'Press [SONG], then [PLAY]'],
-        note: 'Your hands are now free for the melody.',
+        title: 'Arrange your groups',
         check: 'm8-c2',
+        actions: [
+          'Press [GROUP], then E6 (MAKE SONG).',
+          'Check where the red frame is. Touch <ADD> for each group in your chosen order.',
+          'Press [SONG], then [PLAY]. Listen through every change, then press [STOP].',
+        ],
+        note: 'Check the song area before adding. If there is already a sequence, listen first. REPLACE changes what is at the cursor.',
       }),
-      setup({ id: 'm8-f4', title: 'Save the scene', actions: SAVE_ACTIONS, note: 'Groups and songs are lost if you switch scenes without saving.' }),
+      setup({
+        id: 'm8-f4',
+        title: 'Save and replay your song',
+        actions: [
+          'Press [WRITE] and choose <SCENE>. Check the destination before confirming twice.',
+          'Press [SONG]. Return to the beginning and press [PLAY].',
+          'Listen hands off. Check the first group, the transitions and the ending. Press [STOP].',
+        ],
+        note: 'Confirm the song in Recordings once you hear it play through. The next exercise is optional practice. It does not record anything.',
+      }),
       play({
         id: 'd8-medley-cue',
         title: 'Walk through the song',
