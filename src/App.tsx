@@ -293,6 +293,9 @@ export function App() {
 
   const nav = (
     <nav className="turn">
+      {lesson?.id === 'm3-tr-rec-drums' && page?.kind === 'wrap' && (
+        <a className="btn" href={`#/module/${lesson.id}/m3-playback`}>Hear your drums</a>
+      )}
       {dive && (
         <button type="button" className="btn deeper" onClick={openDive}>
           Dive deeper

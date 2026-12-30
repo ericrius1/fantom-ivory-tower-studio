@@ -326,6 +326,17 @@ export const LESSONS: Lesson[] = [
         note: 'Patterns live inside the scene. They’re lost if you switch scenes without saving.',
         check: 'm3-c3',
       }),
+      setup({
+        id: 'm3-playback',
+        title: 'Hear your drum patterns',
+        actions: [
+          'Press [PATTERN]. Use the [ARROWS] to frame 10-A on the grid.',
+          'Hold [SHIFT] and press [PLAY]. Listen for the steady kick and snare.',
+          'Press [STOP]. Move to 10-B and repeat SHIFT + PLAY.',
+          'Listen for the crash and the toms at the end. Press [STOP] when ready.',
+        ],
+        note: 'Use the buttons on the FANTOM. The frame turns blue while you hold SHIFT. If you used another slot for the fill, select it instead of B. Only recorded slots have color.',
+      }),
       play({
         id: 'd3-kick-snare',
         title: 'Feel the beat on the keys',
