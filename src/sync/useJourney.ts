@@ -169,9 +169,10 @@ export function useJourney() {
 
 export type Journey = ReturnType<typeof useJourney>
 
+/** Share of the lesson done. "I've got it" covers the practice, but a part is only finished once it's recorded. */
 export function lessonProgress(m: ModuleProgress | undefined, lesson: Lesson): number {
-  if (m?.mastery === 'solid') return 1
-  return lesson.pages.filter((p) => isPageDone(m, p)).length / lesson.pages.length
+  const done = lesson.pages.filter((p) => isPageDone(m, p) || (m?.mastery === 'solid' && !p.records))
+  return done.length / lesson.pages.length
 }
 
 export function resumePage(m: ModuleProgress | undefined, lesson: Lesson): Page {

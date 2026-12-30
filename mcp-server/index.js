@@ -28,6 +28,9 @@ async function resolveToken() {
   return stdout.trim()
 }
 
+/** Parts saved on the FANTOM, part name to the box it's kept in. A part is only finished once it's here. */
+const kept = (mp) => Object.fromEntries(Object.entries(mp.recorded || {}).filter(([, box]) => box))
+
 async function fetchJourneyState(gistIdOverride) {
   const id = (gistIdOverride || GIST_ID).trim()
   if (!id) throw new Error('FANTOM_GIST_ID environment variable (or gistId argument) is required')
@@ -151,6 +154,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
           mastery: mp.mastery || 'new',
           completedCheckpoints: (mp.completedCheckpoints || []).length,
           completedDrills: (mp.completedDrills || []).length,
+          recordedOnFantom: kept(mp),
           hasNotes: Boolean(mp.notes && mp.notes.trim()),
           openQuestion: mp.aiQuestions?.trim() || null,
         }
@@ -176,6 +180,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
                   ...curMeta,
                   page: state.currentPage ?? null,
                   pagesDone: curMod.donePages || [],
+                  recordedOnFantom: kept(curMod),
                   deeperSectionsOpened: curMod.dives || [],
                   mastery: curMod.mastery || 'new',
                   completedCheckpoints: curMod.completedCheckpoints || [],

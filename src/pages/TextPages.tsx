@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { say } from '../audio/speech'
 import { Panel } from '../components/Panel'
 import { Action, Music } from '../components/Text'
-import { LESSONS, ZONES } from '../data/curriculum'
+import { recordLink } from '../components/Takes'
+import { partsOf, ZONES } from '../data/curriculum'
+import { isRecorded } from '../sync/progressStore'
 import type { Lesson, MasteryLevel, ModuleProgress, SetupStep } from '../types/curriculum'
 import type { PageProps } from './context'
 
@@ -21,7 +23,8 @@ function ZoneExample({ bank }: { bank: boolean }) {
   )
 }
 
-export function SetupPage({ step, midi, settings, nav, readout }: PageProps & { step: SetupStep }) {
+/** last is a final step that isn't an instruction, such as saying where a take is kept. It sits under the diagram. */
+export function SetupPage({ step, midi, settings, nav, readout, last }: PageProps & { step: SetupStep; last?: ReactNode }) {
   useEffect(() => readout('SETUP', 123), [readout])
   useEffect(() => {
     if (settings.readAloud) say(`${step.title}. ${step.actions.join('. ')}`)
@@ -46,6 +49,11 @@ export function SetupPage({ step, midi, settings, nav, readout }: PageProps & { 
         <aside>
           {(step.id === 'm4-f1' || step.id === 'm4-bank') && <ZoneExample bank={step.id === 'm4-bank'} />}
           <Panel actions={step.actions} />
+          {last && (
+            <ol className="todo final" style={{ counterReset: `n ${step.actions.length}` }}>
+              {last}
+            </ol>
+          )}
           {step.note && (
             <p className="note">
               <Music>{step.note}</Music>
@@ -105,7 +113,7 @@ export function ZonesPage({ nav, readout }: PageProps) {
 
 const FEELINGS: { value: MasteryLevel; label: string; detail: string }[] = [
   { value: 'practicing', label: 'Still working on it', detail: 'Keep it open on the song map' },
-  { value: 'solid', label: 'I’ve got it', detail: 'Fill this part in on the song map' },
+  { value: 'solid', label: 'I’ve got it', detail: 'Ready to move on' },
 ]
 
 export function WrapPage({
@@ -117,11 +125,30 @@ export function WrapPage({
   readout,
 }: PageProps & { lesson: Lesson; progress: ModuleProgress; onFeel: (m: MasteryLevel) => void; onNotes: (text: string) => void }) {
   useEffect(() => readout('DONE', lesson.bpm), [lesson.bpm, readout])
-  const next = LESSONS[lesson.number]
+  const recorded = isRecorded(progress, lesson)
+  const boxes = partsOf(lesson)
+    .map((p) => progress.recorded?.[p.key])
+    .filter((box) => box && box !== 'Saved')
+  const part = lesson.name === 'Set up' ? 'the setup' : lesson.name === 'Whole song' ? 'the whole song' : `the ${lesson.name.toLowerCase()} part`
   return (
     <>
       <main className="stage wrap">
-        <h1>How does {lesson.name === 'Set up' ? 'the setup' : lesson.name === 'Whole song' ? 'the whole song' : `the ${lesson.name.toLowerCase()} part`} feel?</h1>
+        <header className="wrap-head">
+          <h1>How does {part} feel?</h1>
+          {recorded === true && (
+            <p className="rec-state saved">
+              <i className="rec on" /> Recorded{boxes.length ? ` in ${boxes.join(' and ')}` : ''}
+            </p>
+          )}
+          {recorded === false && (
+            <p className="rec-state">
+              <i className="rec" /> Not recorded yet
+              <a className="btn small" href={recordLink(lesson)}>
+                {lesson.number === 8 ? 'Save the song' : lesson.number === 3 ? 'Check your drums' : `Record ${part.replace(' part', '')}`}
+              </a>
+            </p>
+          )}
+        </header>
         <div className="feel" role="group">
           {FEELINGS.map((f) => (
             <button key={f.value} type="button" aria-pressed={progress.mastery === f.value} onClick={() => onFeel(f.value)}>
@@ -134,11 +161,6 @@ export function WrapPage({
           Anything to remember?
           <textarea rows={3} value={progress.notes} onChange={(e) => onNotes(e.target.value)} placeholder="The bass sound I picked, slider levels, a tricky change" />
         </label>
-        {next && (
-          <p className="lead">
-            Up next: <b>{next.name}</b>. <Music>{next.intro}</Music>
-          </p>
-        )}
       </main>
       <div className="actions">{nav}</div>
     </>

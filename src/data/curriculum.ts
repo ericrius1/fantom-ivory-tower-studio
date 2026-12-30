@@ -60,7 +60,7 @@ function toPage(spec: PageSpec): Page {
     case 'wrap':
       return { ...spec, id: 'wrap', title: 'How it went' }
     case 'setup':
-      return { ...spec, id: spec.step.id, title: spec.step.title, check: spec.step.check }
+      return { ...spec, id: spec.step.id, title: spec.step.title, check: spec.step.check, records: spec.step.records }
     case 'beat':
       return { ...spec, id: spec.beat.id, title: spec.beat.title, check: spec.beat.check }
     case 'play':
@@ -77,6 +77,40 @@ export const takes: Record<number, { name: string; track: number; slot: string; 
   6: { name: 'Melody', track: 4, slot: 'A', tip: 'Record just your lead. Let your saved tracks handle the backing. For a separate bell part, repeat on Track 6 in an empty slot.' },
   7: { name: 'Finale', track: 3, slot: 'B', tip: 'Play a new ending. Keep the earlier chord pattern intact. Give the last chord time to ring before the loop ends.' },
 }
+
+/** Something a lesson leaves on the FANTOM. Keys are stored with progress, so never rename them. */
+export interface Part {
+  key: string
+  name: string
+  track?: number
+  optional?: boolean
+}
+
+const PARTS: Record<number, Part[]> = {
+  2: [{ key: 'Strings', name: 'Strings', track: 2 }],
+  3: [
+    { key: 'Beat', name: 'Beat', track: 10 },
+    { key: 'Fill', name: 'Fill', track: 10 },
+  ],
+  4: [{ key: 'Bass', name: 'Bass', track: 1 }],
+  5: [
+    { key: 'Chords', name: 'Chords', track: 3 },
+    { key: 'Choir', name: 'Choir', track: 5, optional: true },
+  ],
+  6: [
+    { key: 'Melody', name: 'Melody', track: 4 },
+    { key: 'Bells', name: 'Bells', track: 6, optional: true },
+  ],
+  7: [{ key: 'Finale', name: 'Finale', track: 3 }],
+  8: [{ key: 'song', name: 'Whole song' }],
+}
+
+export const partsOf = (lesson: Pick<Lesson, 'number'>): Part[] => PARTS[lesson.number] ?? []
+
+/** Where recording a lesson's part begins. */
+export const recordStart = (lesson: Lesson) => lesson.pages.find((p) => p.id === 'record' || p.id === 'm8-f1' || p.records)
+
+const required = (n: number) => PARTS[n].filter((p) => !p.optional).map((p) => p.key)
 
 function recordingPages(n: number): PageSpec[] {
   const take = takes[n]
@@ -109,15 +143,20 @@ function recordingPages(n: number): PageSpec[] {
       note: tip + ' Use the scene tempo for all parts. The app speed only affects practice.',
     }),
     setup({
-      id: 'keep',
-      title: 'Listen and save',
+      id: 'hear',
+      title: 'Listen back',
       actions: [
-        'Press [PATTERN]. Frame the new box on Track ' + track + '. Hold [SHIFT] and press [PLAY] to listen.',
-        'Press [STOP]. Hold each part to highlight it. Press PLAY to hear them together, then STOP.',
-        'Save tone edits in a free user slot.',
-        '[WRITE] then <SCENE>. Check IVORY TOWER, then confirm twice.',
+        'Press [PATTERN]. Frame the new box on Track ' + track + '. Hold [SHIFT] and press [PLAY] to hear it alone.',
+        'Press [STOP]. Hold each part to highlight it. Press [PLAY] to hear them together, then [STOP].',
       ],
-      note: 'Open Recordings and log the slot you heard and saved. Want another take? Use a blank slot to keep this one intact.',
+      note: 'Not happy with it? Go back a page and record into a blank box, so this take stays safe.',
+    }),
+    setup({
+      id: 'keep',
+      title: 'Save it',
+      records: required(n),
+      actions: ['Save tone edits in a free user slot.', '[WRITE] then <SCENE>. Check IVORY TOWER, then confirm twice.'],
+      note: 'The scene holds your patterns. Switching scenes without saving loses them.',
     }),
   ]
 }
@@ -383,13 +422,13 @@ export const LESSONS: Lesson[] = [
       setup({
         id: 'm3-playback',
         title: 'Hear your drum patterns',
+        records: required(3),
         actions: [
-          'Press [PATTERN]. Use the [ARROWS] to frame 10-A on the grid.',
-          'Hold [SHIFT] and press [PLAY]. Listen for the steady kick and snare.',
-          'Press [STOP]. Move to 10-B and repeat SHIFT + PLAY.',
-          'Listen for the crash and the toms at the end. Press [STOP] when ready.',
+          'Press [PATTERN]. Use the [ARROWS] to frame 10-A. Hold [SHIFT] and press [PLAY].',
+          'Listen for the steady kick and snare. Press [STOP].',
+          'Frame 10-B and play it the same way. Listen for the crash and toms, then [STOP].',
         ],
-        note: 'Use the buttons on the FANTOM. The frame turns blue while you hold SHIFT. If you used another slot for the fill, select it instead of B. Log both saved slots in Recordings.',
+        note: 'Use the buttons on the FANTOM. The frame turns blue while you hold SHIFT.',
       }),
       play({
         id: 'd3-kick-snare',
@@ -771,11 +810,10 @@ export const LESSONS: Lesson[] = [
         title: 'Check your recordings',
         check: 'm8-c1',
         actions: [
-          'Open Recordings. Use the links to finish any missing takes.',
-          'Press [PATTERN]. Find each saved slot and check that it has color.',
+          'Press [PATTERN]. Find each box listed below and check that it has color.',
           'Frame each one. Hold [SHIFT] and press [PLAY]. Listen, then press [STOP].',
         ],
-        note: 'Learned tracks your practice. Recordings lists the takes you confirmed. A scene saves sequencer data, not a finished audio file.',
+        note: 'A scene saves the notes you played, not an audio file.',
       }),
       setup({
         id: 'm8-f2',
@@ -802,12 +840,13 @@ export const LESSONS: Lesson[] = [
       setup({
         id: 'm8-f4',
         title: 'Save and replay your song',
+        records: required(8),
         actions: [
           'Press [WRITE] and choose <SCENE>. Check the destination before confirming twice.',
           'Press [SONG]. Return to the beginning and press [PLAY].',
           'Listen hands off. Check the first group, the transitions and the ending. Press [STOP].',
         ],
-        note: 'Confirm the song in Recordings once you hear it play through. The next exercise is optional practice. It does not record anything.',
+        note: 'The next exercise is optional practice. It doesn’t record anything.',
       }),
       play({
         id: 'd8-medley-cue',

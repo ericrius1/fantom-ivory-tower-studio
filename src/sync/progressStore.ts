@@ -1,6 +1,6 @@
-import { LESSONS, SONG } from '../data/curriculum'
+import { LESSONS, partsOf, SONG } from '../data/curriculum'
 import { diveFor } from '../data/dives'
-import type { CoachNote, GistSyncConfig, JourneyState, ModuleProgress, Page } from '../types/curriculum'
+import type { CoachNote, GistSyncConfig, JourneyState, Lesson, ModuleProgress, Page } from '../types/curriculum'
 
 const STATE_KEY = 'fantom_ivory_tower_journey_v1'
 const GIST_CFG_KEY = 'fantom_ivory_tower_gist_cfg_v1'
@@ -58,8 +58,17 @@ export const parseJourney = (text: string): JourneyState => {
   return normalise(raw)
 }
 
+/** A page that saves parts is done only when you've said where each one is kept, never just by turning past it. */
 export const isPageDone = (m: ModuleProgress | undefined, page: Page) =>
-  Boolean(m && (m.donePages?.includes(page.id) || m.completedDrills.includes(page.id)))
+  page.records
+    ? page.records.every((key) => m?.recorded?.[key])
+    : Boolean(m && (m.donePages?.includes(page.id) || m.completedDrills.includes(page.id)))
+
+/** Whether a lesson's part is saved on the FANTOM, or null for a lesson that records nothing. */
+export function isRecorded(m: ModuleProgress | undefined, lesson: Lesson): boolean | null {
+  const pages = lesson.pages.filter((p) => p.records)
+  return pages.length ? pages.every((p) => isPageDone(m, p)) : null
+}
 
 const union = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
 const time = (iso?: string) => Date.parse(iso ?? '') || 0
@@ -175,7 +184,8 @@ export function buildAiContext(state: JourneyState, lessonId: string, page?: Pag
     `Lesson ${lesson.number} of ${LESSONS.length}: ${lesson.name}${page ? `, on "${page.title}" (${lesson.pages.indexOf(page) + 1} of ${lesson.pages.length})` : ''}`,
     `Practised for ${state.totalPracticeMinutes} minutes in total.`,
     '',
-    ...Object.entries(m.recorded ?? {}).filter(([, slot]) => slot).map(([part, slot]) => 'Confirmed recording: ' + part + ' ' + slot),
+    ...recordedSoFar(state),
+    '',
     ...lesson.checkpoints.map((c) => `- [${tick(c.id)}] ${c.text}`),
   ]
   if (page?.kind === 'setup') lines.push('', 'The step in front of me:', ...page.step.actions.map((a, i) => `${i + 1}. ${a}`))
@@ -188,4 +198,18 @@ export function buildAiContext(state: JourneyState, lessonId: string, page?: Pag
   if (m.notes.trim()) lines.push('', 'My notes:', m.notes.trim())
   if (m.aiQuestions.trim()) lines.push('', 'My question:', m.aiQuestions.trim())
   return lines.join('\n')
+}
+
+function recordedSoFar(state: JourneyState): string[] {
+  const kept: string[] = []
+  const missing: string[] = []
+  for (const l of LESSONS) {
+    for (const p of partsOf(l)) {
+      const box = state.modules[l.id]?.recorded?.[p.key]
+      const name = p.key === 'song' ? 'the whole song' : p.name
+      if (box) kept.push(p.key === 'song' ? name : `${name} in ${box}`)
+      else if (!p.optional) missing.push(name)
+    }
+  }
+  return [`Recorded on the FANTOM: ${kept.join(', ') || 'nothing yet'}.`, ...(missing.length ? [`Not recorded yet: ${missing.join(', ')}.`] : [])]
 }

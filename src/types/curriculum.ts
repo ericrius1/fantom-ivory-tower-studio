@@ -37,6 +37,8 @@ export interface SetupStep {
   actions: string[]
   note?: string
   check?: string
+  /** Parts this page saves. The page only counts as done once you confirm where each one is kept. */
+  records?: string[]
 }
 
 export interface BeatRow {
@@ -70,7 +72,7 @@ export type PageSpec =
   | { kind: 'play'; drill: Drill }
   | { kind: 'wrap' }
 
-export type Page = PageSpec & { id: string; title: string; check?: string }
+export type Page = PageSpec & { id: string; title: string; check?: string; records?: string[] }
 
 export interface Lesson {
   id: string
@@ -102,6 +104,7 @@ export interface ModuleProgress {
   mastery: MasteryLevel
   completedCheckpoints: string[]
   completedDrills: string[]
+  /** Part key to the box it's kept in on the FANTOM, such as Bass: '1-A'. Empty means not saved. */
   recorded?: Record<string, string>
   donePages?: string[]
   /** "Dive deeper" sections opened, by page id. */
